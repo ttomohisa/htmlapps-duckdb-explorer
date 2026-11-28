@@ -9,7 +9,7 @@ async function main() {
   fs.mkdirSync(evidence, { recursive: true });
   const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
   try {
-    for (const language of ['ja', 'en']) for (const [width, height] of [[1920,1080],[1360,900],[960,700],[320,568],[393,252]]) {
+    for (const language of ['ja', 'en']) for (const [width, height] of [[1920,1080],[1360,900],[960,700],[844,390],[320,568],[393,252]]) {
       const context = await browser.newContext({ viewport: {width,height}, locale: language, reducedMotion:'reduce' });
       const page = await context.newPage();
       const errors=[], requests=[];
@@ -24,6 +24,10 @@ async function main() {
         const picker=page.locator('#sourcePicker');
         assert.equal(await picker.isVisible(),true,label+': idle chooser is visible');
         assert.equal(await page.locator('#workspace').isVisible(),false);
+        assert.equal(await picker.locator('dl dd').count(),4,label+': four actual workspace views are introduced');
+        assert.match(await picker.locator('dl').innerText(),/CSV/);
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 245, 242)',label+': original page background');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': chooser fits horizontally');
         if(width===1360&&language==='ja')await page.screenshot({path:path.join(evidence,'start-desktop.png')});
         await page.locator('#chooseSample').click();
         const source=page.locator('#sampleSource');
@@ -37,8 +41,18 @@ async function main() {
         if (width>760) {
           const bounds=await page.locator('#workspace').boundingBox();
           assert.ok(bounds.x>=20 && bounds.x+bounds.width<=width-20,label+': workspace has side margins');
-          assert.ok(bounds.width<=1180 && bounds.height<=680,label+': workspace is bounded on wide displays');
-          assert.ok(bounds.y>60 && bounds.y+bounds.height<height-16,label+': workspace has vertical breathing room');
+          assert.ok(bounds.width<=1180,label+': workspace width is bounded on wide displays');
+          const footerBounds=await page.locator('footer').boundingBox();
+          assert.ok(bounds.y>60 && footerBounds.y>=bounds.y+bounds.height,label+': footer follows the workspace');
+          if (height>=540) {
+            assert.ok(footerBounds.y+footerBounds.height<=height+1,label+': footer stays in the viewport');
+            assert.ok(height-(bounds.y+bounds.height)<70,label+': results extend to the footer on tall screens');
+          } else {
+            const documentHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
+            assert.ok(footerBounds.y+footerBounds.height<=documentHeight+1,label+': footer remains reachable in short windows');
+          }
+          const pager=await page.locator('#relationPager').boundingBox();
+          assert.ok(pager.y+pager.height<=bounds.y+bounds.height+1,label+': pagination stays inside the workspace');
         }
         const footer=page.locator('footer');
         assert.equal(await footer.count(),1,label+': shared informational footer is present');

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Search the schema catalog with `/`, open the first matching relation with Enter, and continue straight into value search. Matching text is highlighted in the desktop table and phone cards.
-- Start with a local file chooser and an optional offline sample. Center the desktop viewer, make the overview a navigable relation directory, and group paging, row counts and exports below the results.
+- Start with a local file chooser and an optional offline sample. Introduce the browsing and analysis tools in the chooser, restore the original page background, and let the centered desktop viewer use the space above the footer. Make the overview a navigable relation directory, and group paging, row counts and exports below the results.
 
 - Open the bundled orders demo offline and browse the first 100 rows before requesting an exact count.
 - Keep search input focused during result updates, filter by numeric and calendar bounds, and sort records on phones.
