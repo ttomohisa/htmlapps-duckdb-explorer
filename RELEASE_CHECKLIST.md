@@ -1,6 +1,6 @@
 # DuckDB Explorer release checklist
 
-Use this checklist for the v1.0.2 release and later release candidates.
+Use this checklist before merging the v1.1.0 release candidate. Complete the publication checks after the verified build runs on `main`.
 
 ## Build and repository
 
@@ -19,21 +19,21 @@ Use this checklist for the v1.0.2 release and later release candidates.
 - [ ] In `main.orders`, row 1 displays subtotal `24.35`, tax `2.44`, and total `26.79`; cell details and copy preserve these values.
 - [ ] Relation and SQL CSV contain the same decimals; JSON uses exact strings.
 - [ ] Zero, negative, NULL, trailing-zero, large-precision, and nested decimal results remain exact.
-- [ ] Genuine BLOBs remain binary, and timestamps retain the existing representation.
+- [ ] Genuine BLOBs remain binary. In the viewer, SQL results and CSV/JSON output, order 1 has `ordered_at = 2025-01-01T11:00:00`. A timezone-aware timestamp uses UTC with a `Z` suffix.
 
 ## PC
 
-- [ ] Initial page matches the Browser Kitty / SQLite Explorer header and landing-page pattern.
-- [ ] Header shows `v1.0.2`.
+- [ ] The original Browser Kitty header shows the app icon, name and gray `v1.1.0` badge. The file chooser displays the local-processing shield beside its heading in both languages.
 - [ ] Header filename remains readable with a long database filename.
 - [ ] No horizontal page scroll appears at common desktop widths.
-- [ ] Overview is the first content view after opening a database.
+- [ ] Choosing or dropping a local database opens Overview. **Open sample database** opens the bundled `main.orders` with up to 100 rows on its first page.
 - [ ] Sidebar/object tree remains usable with long schema/table/view names.
 - [ ] Data, Columns, SQL, comparison, dialogs, and saved-result actions do not overlap.
 
 ## Smartphone
 
 - [ ] Test at approximately 390 × 844 and 360 × 800 CSS pixels.
+- [ ] At 320px wide, the header version badge and the file chooser’s local-processing indicator remain visible. The indicator may wrap below the heading.
 - [ ] No horizontal page scroll.
 - [ ] Bottom navigation does not hide content and respects `safe-area-inset-bottom`.
 - [ ] Objects / Overview / Data / Columns / SQL are reachable without overlapping controls.
@@ -57,7 +57,10 @@ Open `test-data/browser-kitty-sample.duckdb`.
 - [ ] Open `main.odd names` and search `100%_complete`; `%` and `_` behave literally.
 - [ ] Open `main.customers`; test `country contains Japan`, `email is NULL`, and `email is not NULL`.
 - [ ] Combine free-text search and a column filter.
-- [ ] Open `main.orders`; filter `status equals paid`, sort `order_id` descending, and move pages while keeping the sort.
+- [ ] In `main.orders`, export the unfiltered first page and confirm it contains 100 rows. Choose **Count rows** to see 250, then **Last** to see rows 201–250.
+- [ ] Sort all 250 orders by `order_id` descending and go to the next page. Confirm order 150 is first on page 2. Repeat with the phone’s sort control.
+- [ ] Use `/` to find `main.orders` and press Enter. Type `paid` in the value search and verify the caret stays in the field and matching values are highlighted.
+- [ ] On `main.orders`, clear the search and combine an `order_id` range of 3–10 with `ordered_at` from 2025-01-01 through 2025-01-01. Only orders 3, 4 and 5 should remain.
 - [ ] Inspect STRUCT, MAP, LIST, BLOB, NULL, long text, Japanese identifiers, and unusual column names.
 - [ ] Export visible rows to CSV and JSON and confirm only the current page is included.
 
@@ -128,6 +131,7 @@ Compare the primary fixture with `test-data/browser-kitty-sample-after.duckdb`.
 - [ ] GitHub Actions build uses `scripts/prepare-release.ps1`, not an upstream/npm-only DuckDB-Wasm release build.
 - [ ] GitHub Pages workflow builds successfully from a clean checkout and uses the pinned Builder Release runtime.
 - [ ] Published page loads and does not introduce runtime CDN/network dependencies.
-- [ ] The merged `main` commit, `app.config.json` version, `CHANGELOG.md` section, tag and GitHub Release agree on the intended `vMAJOR.MINOR.PATCH` (v1.0.5 for this patch).
-- [ ] `release-on-main.yml` passes its release-equivalent build and publishes both standalone HTML variants and `SHA256SUMS.txt` only when the version is not already released.
-- [ ] Re-running the same version does not duplicate a Release, and a failed build does not create a tag.
+- [ ] Before merging, `app.config.json` specifies `1.1.0` and `CHANGELOG.md` has a nonempty `1.1.0` section. Check that the target version is unpublished.
+- [ ] After the push to `main`, `release-on-main.yml` passes, tag `v1.1.0` points to the verified commit and the GitHub Release uses the matching changelog notes.
+- [ ] The release assets are `DuckDB-Explorer-v1.1.0.html`, `DuckDB-Explorer-v1.1.0-self-extract.html` and `SHA256SUMS.txt`. Both downloaded HTML files match their SHA-256 entries.
+- [ ] Run the local release-publish regression with Bash: `bash tests/release-publish.sh`. It covers a retry of an interrupted draft for the same commit, an already published release, mismatched targets, missing published files and checksum failure.

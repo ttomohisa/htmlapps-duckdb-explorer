@@ -16,7 +16,7 @@ GitHub Pages delivers the initial HTML. After it loads, the selected DuckDB file
 
 [![DuckDB Explorer screenshot](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-duckdb-explorer/)
 
-Dialog content remains scrollable in short or zoomed windows, and the background page stays still while a dialog is open.
+In the sample database, open `main.orders` and search for `paid` to see matching values highlighted in the results. Phone cards bring matching fields into view.
 
 ## Features
 
@@ -34,6 +34,10 @@ Dialog content remains scrollable in short or zoomed windows, and the background
 ### Use the web demo
 
 Open the [GitHub Pages demo](https://ttomohisa.github.io/htmlapps-duckdb-explorer/). No installation or account is required.
+
+### Download for offline use
+
+Download either HTML file from the [latest GitHub Release](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases/latest) and open it in Chrome or Edge. The readable and self-extracting versions contain the same app and runtime. Starting with v1.1.0, both also include the orders sample. The release includes `SHA256SUMS.txt` for verifying either download.
 
 ### Build the release-equivalent standalone HTML
 
@@ -59,17 +63,19 @@ After building, `dist/index.html` can be opened directly with `file://` and used
 
 ## Usage
 
-1. Choose or drop a `.duckdb` / `.db` file.
-2. Review **Overview** to understand the database structure without exact-counting every table.
-3. Select a table or view from **Objects**.
-4. Use search, filters, sorting, cell details, and the **Columns** view as needed.
+1. Choose or drop your `.duckdb` / `.db` file. **Open sample database** opens the bundled `main.orders` table directly.
+2. Your own file opens in **Overview**, where you can select a table or view. The overview uses catalog estimates for table sizes.
+3. Press `/` to search tables and views by name or schema. Enter `main.orders` and press Enter to open the first match and focus the value search.
+4. Type `paid` in the value search to find matching rows across all columns. Matches are highlighted in the table and on phone record cards. Use the filter for numeric bounds or inclusive dates, and sort using a column header or the phone’s sort control.
 5. Run column analysis only for columns you want to inspect.
 6. Use **SQL** for guarded read-only statements.
 7. From **Overview**, save a data dictionary HTML or compare another DuckDB file.
 
+The first page displays up to 100 rows. Choose **Count rows** or **Last** to calculate an exact count when needed. Dates and timestamps share the same text representation across the viewer, SQL, CSV and JSON. For example, the first order was placed at `2025-01-01T11:00:00`. Timezone-aware timestamps use UTC with a `Z` suffix. For a `TIME WITH TIME ZONE` column, use `CAST(column_name AS VARCHAR)` in SQL to inspect its original offset.
+
 ### Viewer export
 
-Search, export, and paging controls wrap to fit the data panel on desktop and smartphones in both languages.
+Choose **Export** below the results and select CSV or JSON. Paging and the optional exact row count are also below the results.
 
 CSV / JSON export from the data viewer saves only the current successfully loaded page. Export is unavailable while a page, search, filter, or sort request is pending, after a failure, or when no rows match. Switching Japanese/English preserves loading and error states. Select the relation again to reload after a failure. Nested values are serialized safely, including own keys such as `__proto__` in JSON exports and full record details; CSV includes a UTF-8 BOM. First / Previous / Next / Last page controls are unavailable while search or loading is pending.
 
@@ -178,11 +184,13 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Automatic GitHub Release after merging
 
-After a PR is merged into `main`, `.github/workflows/release-on-main.yml` verifies and builds the pinned standalone distribution. When `app.config.json` has a version that is not already published, the workflow creates the corresponding `vMAJOR.MINOR.PATCH` tag at that exact `main` commit and publishes a GitHub Release with both standalone HTML variants and `SHA256SUMS.txt`. Release notes come from that version's `CHANGELOG.md` section. Existing releases are skipped; an existing tag pointing to a different commit is never moved. A failed build does not create a tag or release. Pull requests are not merged automatically.
+After a push to `main`, `.github/workflows/release-on-main.yml` builds and verifies both standalone HTML files. For a new version in `app.config.json`, it publishes both files and `SHA256SUMS.txt` under the `vMAJOR.MINOR.PATCH` tag at that exact commit. The matching `CHANGELOG.md` section supplies the release notes.
+
+If publication is interrupted, rerun the workflow for the same commit. It can finish that commit’s draft, recognizes a complete published release and stops if the target conflicts or a published release lacks required files.
 
 ## Release validation
 
-Before tagging a release, run `build-standalone.bat -ForceDownload` and follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Offline regression details are in [VERIFY_OFFLINE.md](VERIFY_OFFLINE.md).
+Before merging a release PR, check that the version in `app.config.json` has a matching changelog section and is newer than the published release. Run `build-standalone.bat -ForceDownload` and complete the [release checklist](RELEASE_CHECKLIST.md) and [offline checks](VERIFY_OFFLINE.md).
 
 ## Contributing
 
@@ -196,4 +204,4 @@ Licensed under the [MIT License](LICENSE).
 
 ### Relation-state regression tests
 
-Node.js 18 or later is required for the dependency-free regression tests. Run `node --test` from the repository root. `scripts/check-repository.ps1` also runs the source and tracked root HTML tests; release verification repeats them against the readable HTML and decompressed self-extract payload. The canonical release flow copies the verified readable build artifact to the root alias `duckdb-explorer.html` and then checks it; a parity test checks it against the source with only embedded build constants normalized. A local PowerShell regression also verifies that stale aliases do not block rebuilding and failed verification cannot replace them. The tests use small fictitious rows and DOM/query doubles, not a real database or browser.
+Run `node --test` from the repository root with Node.js 18 or later. The release build checks the template, both generated HTML variants and the tracked `duckdb-explorer.html` copy. The PR browser tests also open real DuckDB fixtures in Chromium at desktop and phone widths and exercise search, exports, SQL, comparison and offline sample loading.

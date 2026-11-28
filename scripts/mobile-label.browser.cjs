@@ -4,12 +4,34 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const evidence = path.resolve('test-results/mobile-label');
+const evidence = path.resolve(process.env.GITHUB_ACTIONS ? 'test-results/mobile-label' : '.cache/mobile-label');
+const version = require('../app.config.json').version;
+
+async function checkHeader(page, label) {
+  const badge = page.locator('header .version-badge');
+  assert.equal(await badge.textContent(), 'v' + version, label + ': badge matches release version');
+  assert.equal(await badge.isVisible(), true, label + ': badge is visible');
+  assert.ok(await badge.evaluate(el => {
+    const r = el.getBoundingClientRect(), title = el.closest('h1').getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return r.left >= title.left && r.right <= title.right + 1 && style.borderRadius === '999px' &&
+      style.backgroundColor === 'rgb(240, 240, 237)' && style.borderTopColor === 'rgb(218, 219, 214)' &&
+      style.color === 'rgb(102, 105, 99)' && style.borderTopWidth === '1px';
+  }), label + ': original pill fits within the title');
+  assert.ok(await page.locator('header').evaluate(el => {
+    const reference = document.createElement('div');
+    reference.style.backgroundColor = 'color-mix(in srgb, #f5f5f2 92%, transparent)';
+    el.appendChild(reference);
+    const matches = getComputedStyle(el).backgroundColor === getComputedStyle(reference).backgroundColor;
+    reference.remove();
+    return matches;
+  }), label + ': original header color');
+}
 async function main() {
   fs.mkdirSync(evidence, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
   try {
-    for (const language of ['ja', 'en']) for (const [width, height] of [[1360,900],[320,568],[393,252]]) {
+    for (const language of ['ja', 'en']) for (const [width, height] of [[1920,1080],[1360,900],[960,700],[761,700],[844,390],[320,568],[393,252]]) {
       const context = await browser.newContext({ viewport: {width,height}, locale: language, reducedMotion:'reduce' });
       const page = await context.newPage();
       const errors=[], requests=[];
@@ -21,12 +43,44 @@ async function main() {
         await page.goto(pathToFileURL(path.resolve(__dirname,'../dist/index.html')).href);
         await page.locator('#langBtn').waitFor();
         if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#langBtn').click();
-        const badge=page.locator('[data-i18n="brandMeta"]');
-        assert.equal(await badge.innerText(),language==='ja'?'テーブル閲覧 · SQL検索 · 構造比較':'Tables · SQL queries · Schema comparison');
-        assert.equal(await badge.isVisible(), width > 760, label+': hide header subtitle on mobile');
-        assert.equal(await page.locator('.local-badge').isVisible(), width > 760, label+': hide local badge on mobile');
-        if(width > 760) assert.ok(await badge.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right+1;}), label+': badge not clipped');
+        await checkHeader(page,label);
+        const picker=page.locator('#sourcePicker');
+        const local=picker.locator('.local-badge');
+        assert.equal(await local.isVisible(),true,label+': local processing is visible in the chooser');
+        assert.equal((await local.textContent()).trim(),language==='ja'?'完全ローカル処理':'Fully local processing');
+        assert.equal(await picker.isVisible(),true,label+': idle chooser is visible');
+        assert.equal(await page.locator('#workspace').isVisible(),false);
+        assert.equal(await picker.locator('dl dd').count(),4,label+': four actual workspace views are introduced');
+        assert.match(await picker.locator('dl').innerText(),/CSV/);
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 245, 242)',label+': original page background');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': chooser fits horizontally');
+        if(width===1360&&language==='ja')await page.screenshot({path:path.join(evidence,'start-desktop.png')});
+        await page.locator('#chooseSample').click();
+        const source=page.locator('#sampleSource');
+        await page.locator('#relationRows :is(th,.record-card):visible').first().waitFor();
+        assert.equal(await source.innerText(),language==='ja'?'サンプルDB':'Sample database');
+        assert.ok(await source.isVisible(),label+': bundled data is identified at all widths');
+        await checkHeader(page,label+' with an open database');
+        const open=page.locator('#changeFileBtn');
+        assert.ok(await open.isVisible(),label+': file picker remains available');
+        assert.ok(await open.locator('span').evaluate(el=>el.getBoundingClientRect().width>24),label+': file action has a visible label');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': page width');
+        if (width>760) {
+          const bounds=await page.locator('#workspace').boundingBox();
+          assert.ok(bounds.x>=20 && bounds.x+bounds.width<=width-20,label+': workspace has side margins');
+          assert.ok(bounds.width<=1180,label+': workspace width is bounded on wide displays');
+          const footerBounds=await page.locator('footer').boundingBox();
+          assert.ok(bounds.y>60 && footerBounds.y>=bounds.y+bounds.height,label+': footer follows the workspace');
+          if (height>=540) {
+            assert.ok(footerBounds.y+footerBounds.height<=height+1,label+': footer stays in the viewport');
+            assert.ok(height-(bounds.y+bounds.height)<70,label+': results extend to the footer on tall screens');
+          } else {
+            const documentHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
+            assert.ok(footerBounds.y+footerBounds.height<=documentHeight+1,label+': footer remains reachable in short windows');
+          }
+          const pager=await page.locator('#relationPager').boundingBox();
+          assert.ok(pager.y+pager.height<=bounds.y+bounds.height+1,label+': pagination stays inside the workspace');
+        }
         const footer=page.locator('footer');
         assert.equal(await footer.count(),1,label+': shared informational footer is present');
         assert.equal(await footer.isVisible(),width>760,label+': footer hidden on phone widths');

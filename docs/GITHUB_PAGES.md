@@ -9,7 +9,7 @@ DuckDB Explorer includes `.github/workflows/deploy-pages.yml`, which rebuilds th
 3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 4. Push to `main` or run **Deploy standalone app to GitHub Pages** manually.
 
-The workflow first runs `scripts/check-repository.ps1`. Deployment continues only after repository contracts and the standalone build pass.
+The workflow runs `scripts/prepare-release.ps1` to build and verify both HTML variants with the pinned DuckDB runtime. Once the build succeeds, the workflow checks the repository’s Pages settings and deploys `dist/` when Pages is enabled. The separate release-on-main workflow publishes versioned GitHub Release downloads.
 
 ## Published URL
 

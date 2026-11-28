@@ -2,7 +2,7 @@
 
 ## Version
 
-v1.0.5
+v1.1.0
 
 ## Goal
 
@@ -10,20 +10,19 @@ Open a local DuckDB database file and quickly understand its structure and conte
 
 DuckDB Explorer is a file inspector first. It is not intended to become a full database IDE in this phase.
 
-## Product boundary for v1.0.0
-
-v1.0.0 is the first stable release baseline. It does not add a new product area beyond the validated pre-release feature set; it formalizes the release build, documentation, GitHub Pages deployment, screenshots, and generated-artifact hygiene.
+## Product scope
 
 ### Included
 
 - `.duckdb` / `.db` file selection and drag & drop
+- optional bundled sample database that opens directly to `main.orders` and works offline in both standalone variants
 - verified `explorer-minimal` DuckDB-Wasm runtime embedded at release build time
 - browser API, EH Worker, and WASM are downloaded together from the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 GitHub Release artifact and verified before embedding
 - database opened read-only
 - lightweight database overview before relation selection
 - schema grouping
 - tables and views
-- exact row count for the selected relation
+- exact row count on demand for the current result
 - row viewer with 100-row pagination and First / Previous / Next / Last controls
 - free-text search across the selected relation
 - column filters:
@@ -34,7 +33,9 @@ v1.0.0 is the first stable release baseline. It does not add a new product area 
   - ends with
   - is NULL
   - is not NULL
-- column sorting by clicking a header
+  - numeric lower/upper bounds and inclusive ranges
+  - inclusive calendar bounds for dates and timestamps
+- column sorting by clicking a header or selecting a column and direction on mobile
 - filtered row count and pagination using the same query conditions
 - column name, data type, nullability, and default value
 - on-demand analysis for a selected column:
@@ -102,14 +103,14 @@ v1.0.0 is the first stable release baseline. It does not add a new product area 
 
 ## Main flow
 
-1. User opens or drops a `.duckdb` / `.db` file.
+1. Startup shows a file chooser with no database open and a short guide to Data, Columns, SQL, and Overview. Selecting or dropping a local file opens its overview. Choosing the sample explicitly opens `main.orders`. The DuckDB worker starts only after a source is selected.
 2. The embedded DuckDB-Wasm runtime starts.
 3. The file is registered and opened read-only.
 4. Catalog metadata is read from `duckdb_tables()` / `duckdb_views()` and a lightweight database overview is shown.
 5. No exact count is run across every table during database open.
-6. User selects a table or view from the overview or object tree.
-7. The selected relation's columns, exact row count, and first 100 rows are shown.
-8. User can search, add filters, sort columns, change pages, inspect full values, or switch to column definitions.
+6. The user can open a relation from the overview directory or search the catalog by schema and relation name. `/` focuses catalog search. Enter opens its first match and focuses value search. Clearing a catalog search restores the user's collapsed schema groups.
+7. The viewer loads column metadata and previews up to 100 rows. An extra row establishes whether Next is available.
+8. Value search filters rows across all columns and highlights matching text in visible scalar previews. The viewer also supports typed filters, sorting, full value details and column definitions. Paging, exact count and the current-page export menu sit below the results.
 9. From Columns, user can explicitly analyze one column at a time.
 10. User can export only the currently visible page to CSV or JSON.
 11. User can open SQL from the global navigation and run one guarded read-only statement.
@@ -158,7 +159,7 @@ v1.0.0 is the first stable release baseline. It does not add a new product area 
 
 ## Export rules
 
-v1.0.0 exports the currently visible page only. This is intentional so a viewer action cannot unexpectedly materialize a very large relation in browser memory.
+The data viewer exports the currently visible page only, keeping browser memory usage bounded for large relations.
 
 CSV:
 
@@ -171,7 +172,7 @@ JSON:
 
 - exports an array of objects
 - DECIMAL values are materialized using Arrow field metadata before display/export, preserving sign, all digits, and declared scale without conversion to Number/DOUBLE; JSON uses strings, including nested LIST/ARRAY/STRUCT/MAP values
-- Genuine BLOB values retain binary display and `{bytes:[...]}` JSON serialization; timestamp representation is unchanged
+- Genuine BLOB values retain binary display and `{bytes:[...]}` JSON serialization; DATE uses calendar text, naive TIMESTAMP uses ISO local date/time, and timezone-aware TIMESTAMP uses a UTC `Z` suffix across display, CSV and JSON
 - BigInt values are converted to decimal strings
 - Date values are converted to ISO strings
 - nested values are recursively normalized
@@ -204,9 +205,8 @@ Schema report HTML:
 ## Performance decisions
 
 - Do not calculate exact counts for every table during database open. The overview uses catalog metadata only.
-- Calculate count only for the selected relation.
 - Fetch 100 rows per page.
-- Search/filter count queries run only after the condition changes.
+- Preview unknown-size results with a 101-row query. Infer the count at the last page. Count explicitly when the user requests it or jumps to Last. Search input remains mounted during updates.
 - Debounce free-text search by 350 ms.
 - Register the browser File handle rather than eagerly copying the whole database into JS memory.
 - Reuse one DuckDB connection until another file is opened.
@@ -247,9 +247,9 @@ Only one primary pane is shown at a time.
 
 The Data pane does not render the wide desktop table. It renders record cards instead:
 
-- first five fields are shown on each card
+- the first field heads each card and up to four more fields appear underneath. When searching, matching scalar fields take priority, including fields beyond the first five columns
 - long values remain truncated inside the card
-- `Record details` opens all fields as formatted JSON
+- the detail button opens all fields as formatted JSON
 - search/filter/export controls wrap without page-level horizontal scrolling
 
 ## Test fixture
@@ -277,7 +277,7 @@ The DuckDB session attempts to disable `autoinstall_known_extensions`, `autoload
 
 ## Database comparison
 
-v1.0.0 compares the currently open database against a second local DuckDB file. The comparison is metadata-oriented and read-only.
+The comparison reads metadata from the currently open database and a second local DuckDB file.
 
 Included differences:
 
@@ -291,7 +291,7 @@ Included differences:
 - default-value changes
 - table estimated row-count changes from DuckDB catalog metadata
 
-Excluded from v1.0.0:
+Outside the scope of structural comparison:
 
 - full row-by-row comparison
 - primary-key aware record diff
@@ -302,6 +302,7 @@ The secondary database is opened in a separate DuckDB-Wasm runtime using `DuckDB
 
 ## Brand icon consistency
 
+- The original Browser Kitty header displays the brand mark, app name and gray version badge at desktop and phone widths. In the file chooser, a shield and “Fully local processing” / “完全ローカル処理” appear beside the heading and can wrap on narrow screens.
 - Brand backgrounds use #16624f with corner radii equal to exactly 25% of each background axis. Preserve foreground artwork, placement, and existing canvas padding across SVG assets, app headers, and embedded favicons.
 
 ## Dialog layout acceptance
@@ -310,6 +311,5 @@ The secondary database is opened in a separate DuckDB-Wasm runtime using `DuckDB
 - Long column titles wrap within a bounded, scrollable heading; the close control keeps its size and remains visible.
 - Native Escape, backdrop dismissal and focus restoration remain unchanged.
 
-- The header subtitle describes the app's table browsing, SQL queries, and schema comparison in Japanese and English instead of repeating runtime/privacy badges.
-- The introductory local-processing badge is visible on desktop and hidden at viewport widths of 760px or less. The first Help heading has no additional top margin beyond the dialog-body padding.
+- At desktop widths the data workspace stays centered with 24px minimum side margins and a maximum width of 1180px. Its height follows the available space between the header and footer. Short windows can scroll the document. On phones, the open database uses the available space above the bottom navigation. The active source and a labeled file picker are visible at both sizes. The catalog shows the read-only status. The first Help heading has no additional top margin beyond the dialog-body padding.
 - Exported schema-report footers are not application page footers and remain unchanged.

@@ -1,7 +1,7 @@
 # Test data
 
 `browser-kitty-sample.duckdb` is generated from `browser-kitty-sample.sql` by `scripts/generate-test-data.ps1`.
-The database intentionally covers the cases needed by DuckDB Explorer v1.0.0:
+The release build embeds this database in both HTML variants. **Open sample database** opens `main.orders` directly. Choosing the same file from disk opens its overview. The fixture covers:
 
 - schemas: `main`, `analytics`
 - ordinary tables and views
@@ -33,7 +33,7 @@ Expected objects:
 
 Dedicated column-analysis cases: low-cardinality text with NULLs, numeric values with NULLs, dates, and an all-NULL column.
 
-## v1.0.0 regression cases
+## Viewer regression cases
 
 ### Search
 
@@ -56,9 +56,8 @@ Open `main.customers`:
 
 Open `main.orders`:
 
-- `status` equals `paid`
-- sort `order_id` descending
-- move to another page and confirm the sort is retained
+- Filter `status` to `paid` and confirm that 50 orders match.
+- Clear the filter, sort `order_id` descending and move to the next page. The first order ID on page 2 should be 150.
 
 ### Cell details
 
@@ -105,7 +104,7 @@ The generator pins DuckDB CLI v1.4.0 so the fixture remains compatible with the 
 
 `build-standalone.bat` runs dependency resolution, fixture generation, release checks, pinned Builder runtime resolution, and the standalone build in order.
 
-## v1.0.0 SQL regression cases
+## SQL regression cases
 
 After generating `browser-kitty-sample.duckdb`, verify at least these SQL cases in the SQL view:
 
@@ -144,7 +143,7 @@ SELECT 1; SELECT 2;
 ```
 
 
-## v1.0.0 comparison fixture
+## Comparison fixture
 
 `browser-kitty-sample-after.sql` generates `browser-kitty-sample-after.duckdb`. Compare it with `browser-kitty-sample.duckdb`. It intentionally contains:
 
@@ -161,10 +160,10 @@ SELECT 1; SELECT 2;
 - nullability/default/type changes in several columns
 - different table sizes for estimated-row regression checks
 
-The fixture is designed for structural comparison only; exact record-level diffing is outside v1.0.0.
+Use the fixture to verify schema, relation and column changes.
 
 ## DECIMAL display/export regression
 
-In `main.orders`, row 1 has `DECIMAL(12,2)` values `subtotal = 24.35`, `tax = 2.44`, and `total = 26.79`. Verify the values in the table, cell/record details, visible-page CSV/JSON, and an equivalent read-only SQL result. JSON must use exact strings, not byte objects or rounded numbers. `ordered_at` retains the existing epoch-millisecond representation (`1735729200000`).
+In `main.orders`, row 1 has `DECIMAL(12,2)` values `subtotal = 24.35`, `tax = 2.44`, and `total = 26.79`. Verify the values in the table, cell/record details, visible-page CSV/JSON, and an equivalent read-only SQL result. JSON must use exact strings, not byte objects or rounded numbers. `ordered_at` displays and exports as `2025-01-01T11:00:00`, preserving the timezone-naive timestamp.
 
 The automated pinned-Arrow tests also cover 38-digit precision, high scales, negative/zero/NULL values, sliced buffers, nested LIST/ARRAY/STRUCT/MAP decimals, and real BLOB values.

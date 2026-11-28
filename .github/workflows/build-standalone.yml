@@ -28,6 +28,7 @@ on:
       - "build-standalone.ps1"
       - "build-standalone.bat"
       - ".github/workflows/build-standalone.yml"
+      - ".github/workflows/release-on-main.yml"
 
 permissions:
   contents: read
@@ -43,6 +44,10 @@ jobs:
       - name: Check committed source and root release
         shell: pwsh
         run: ./scripts/check-repository.ps1
+
+      - name: Dry-run GitHub Release publishing with local assets
+        shell: bash
+        run: bash tests/release-publish.sh
 
       - name: Build and verify pinned release runtime
         shell: pwsh
