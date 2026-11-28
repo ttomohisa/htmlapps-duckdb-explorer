@@ -37,7 +37,7 @@ Open the [GitHub Pages demo](https://ttomohisa.github.io/htmlapps-duckdb-explore
 
 ### Download for offline use
 
-Download either HTML file from the [latest GitHub Release](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases/latest) and open it in Chrome or Edge. The readable and self-extracting versions contain the same app, runtime and sample database. The release includes `SHA256SUMS.txt` for verifying either download.
+Download either HTML file from the [latest GitHub Release](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases/latest) and open it in Chrome or Edge. The readable and self-extracting versions contain the same app and runtime. Starting with v1.1.0, both also include the orders sample. The release includes `SHA256SUMS.txt` for verifying either download.
 
 ### Build the release-equivalent standalone HTML
 

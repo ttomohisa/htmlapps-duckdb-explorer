@@ -37,7 +37,7 @@ GitHub Pagesから最初のHTMLを取得した後、選択したDuckDBファイ�
 
 ### オフラインで使う
 
-[最新の GitHub Release](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases/latest) から HTML を1つダウンロードし、Chrome または Edge で開きます。通常版と自己展開版には同じアプリ、ランタイム、サンプルデータベースが入っています。ダウンロードしたファイルの SHA-256 は添付の `SHA256SUMS.txt` で確認できます。
+[最新の GitHub Release](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases/latest) から HTML を1つダウンロードし、Chrome または Edge で開きます。通常版と自己展開版には同じアプリとランタイムが入っています。v1.1.0 からは両方に注文データのサンプルも同梱します。ダウンロードしたファイルの SHA-256 は添付の `SHA256SUMS.txt` で確認できます。
 
 ### 正式リリースと同じ単一HTMLをビルドする
 
