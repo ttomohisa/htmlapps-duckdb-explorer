@@ -2,7 +2,7 @@
 
 ## Version
 
-v1.0.5
+v1.1.0
 
 ## Goal
 
@@ -10,13 +10,12 @@ Open a local DuckDB database file and quickly understand its structure and conte
 
 DuckDB Explorer is a file inspector first. It is not intended to become a full database IDE in this phase.
 
-## Product boundary for v1.0.0
-
-v1.0.0 is the first stable release baseline. It does not add a new product area beyond the validated pre-release feature set; it formalizes the release build, documentation, GitHub Pages deployment, screenshots, and generated-artifact hygiene.
+## Product scope
 
 ### Included
 
 - `.duckdb` / `.db` file selection and drag & drop
+- optional bundled sample database that opens directly to `main.orders` and works offline in both standalone variants
 - verified `explorer-minimal` DuckDB-Wasm runtime embedded at release build time
 - browser API, EH Worker, and WASM are downloaded together from the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 GitHub Release artifact and verified before embedding
 - database opened read-only
@@ -160,7 +159,7 @@ v1.0.0 is the first stable release baseline. It does not add a new product area 
 
 ## Export rules
 
-v1.0.0 exports the currently visible page only. This is intentional so a viewer action cannot unexpectedly materialize a very large relation in browser memory.
+The data viewer exports the currently visible page only, keeping browser memory usage bounded for large relations.
 
 CSV:
 
@@ -206,7 +205,6 @@ Schema report HTML:
 ## Performance decisions
 
 - Do not calculate exact counts for every table during database open. The overview uses catalog metadata only.
-- Calculate count only for the selected relation.
 - Fetch 100 rows per page.
 - Preview unknown-size results with a 101-row query. Infer the count at the last page. Count explicitly when the user requests it or jumps to Last. Search input remains mounted during updates.
 - Debounce free-text search by 350 ms.
@@ -279,7 +277,7 @@ The DuckDB session attempts to disable `autoinstall_known_extensions`, `autoload
 
 ## Database comparison
 
-v1.0.0 compares the currently open database against a second local DuckDB file. The comparison is metadata-oriented and read-only.
+The comparison reads metadata from the currently open database and a second local DuckDB file.
 
 Included differences:
 
@@ -293,7 +291,7 @@ Included differences:
 - default-value changes
 - table estimated row-count changes from DuckDB catalog metadata
 
-Excluded from v1.0.0:
+Outside the scope of structural comparison:
 
 - full row-by-row comparison
 - primary-key aware record diff
@@ -304,6 +302,7 @@ The secondary database is opened in a separate DuckDB-Wasm runtime using `DuckDB
 
 ## Brand icon consistency
 
+- The original Browser Kitty header displays the brand mark, app name and gray version badge at desktop and phone widths. In the file chooser, a shield and “Fully local processing” / “完全ローカル処理” appear beside the heading and can wrap on narrow screens.
 - Brand backgrounds use #16624f with corner radii equal to exactly 25% of each background axis. Preserve foreground artwork, placement, and existing canvas padding across SVG assets, app headers, and embedded favicons.
 
 ## Dialog layout acceptance

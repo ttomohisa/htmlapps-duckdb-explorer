@@ -231,12 +231,11 @@
     body{background:var(--bg);color:var(--ink)}
     button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
     ::selection{background:#cae4da;color:#142d22}
-    .app-header{background:#fff;backdrop-filter:none;border-color:var(--line)}
+    .app-header{--ink:#20211f;--muted:#666963;--line:#dadbd6;color:var(--ink)}
     .header-inner{width:100%;min-height:var(--header);padding:7px clamp(14px,2vw,30px)}
     .app-header .brand-mark{width:35px;height:35px;box-shadow:none}
-    .app-header .brand-name{color:#17362d;letter-spacing:-.035em}
+    .app-header .brand-name{flex:none;color:var(--ink)}
     .brand-meta{font-size:12px;color:#54675c}
-    .version-badge{border:0;border-radius:4px;padding:1px 5px;letter-spacing:0;background:#edf1e9;color:#48604d;vertical-align:2px}
     .app-header .header-actions{gap:7px}
     .header-file{padding:0;box-shadow:none;background:transparent;border:0}
     .header-file button{min-height:36px;padding:0 12px;gap:6px;display:inline-flex;align-items:center;font-weight:650;border:1px solid var(--line);border-radius:6px;color:var(--brand-dark);background:#fff}
@@ -247,14 +246,15 @@
     #sampleSource{white-space:nowrap}
     #fileName{font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
     .drop-feedback:not([hidden]){position:fixed;inset:var(--header) 0 0;z-index:60;display:grid;place-items:center;pointer-events:none;background:rgba(245,249,247,.95);outline:2px dashed var(--brand);outline-offset:-10px;font-size:20px;font-weight:600}
-    .version-badge{padding:0;background:transparent;font-weight:500;color:#69706c}
     #relationView .relation-name{font-size:24px;color:#252b29;font-weight:650}
     #relationView .content-head{padding-top:16px}
     .app-header .header-actions{flex:none}
     .header-file svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round}
-    .language-button,.header-icon-button{min-width:36px;min-height:36px;border-radius:6px;color:#455f51}
+    .language-button,.header-icon-button{min-width:36px;min-height:36px;border-radius:6px;color:var(--muted)}
     .header-icon-button:hover,.language-button:hover{background:#edf3eb}
     .source-picker{max-width:680px;margin:clamp(20px,5vh,48px) auto 24px;padding:28px 32px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+    .picker-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 12px}
+    .picker-heading .local-badge{display:inline-flex;margin:0}
     .source-picker h2{margin:0;color:var(--ink);font-size:22px;line-height:1.35;font-weight:650}
     .source-picker .picker-intro{margin:6px 0 20px;color:#515954;font-size:14px;line-height:1.6}
     .picker-actions{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
@@ -344,7 +344,6 @@
       .source-caption{border:0;padding:0;min-height:14px;font-size:11px}
       #fileName{max-width:100%}
       #sampleSource:not([hidden]) + #fileName{display:none}
-      .version-badge{display:none}
       .app-header .brand{flex:1;min-width:0}
       .header-inner{padding-inline:8px}
       .language-button,.header-icon-button{min-width:32px}
@@ -369,6 +368,16 @@
       .workspace .sidebar,.workspace .content-card{overflow:auto}
       .sidebar .tree{min-height:120px}
     }
+    @media(max-width:420px){
+      body:has(#headerFile:not([hidden])){--header:85px}
+      .header-inner:has(#headerFile:not([hidden])){display:grid;grid-template-columns:30px minmax(0,1fr) 32px 32px;grid-template-rows:32px 36px;gap:3px 7px;align-content:center}
+      .header-inner:has(#headerFile:not([hidden])) :is(.brand,.brand-copy,.header-actions){display:contents}
+      .app-header .brand-mark{grid-area:1/1}.app-header .brand-name{grid-area:1/2}
+      #langBtn{grid-area:1/3}#helpBtn{grid-area:1/4}
+      .source-caption{grid-area:2/1/3/3}
+      #headerFile{grid-area:2/2/3/-1;justify-self:end}
+      .source-caption:not([hidden]){max-width:calc(100vw - 154px)}
+    }
   </style>
 </head>
 <body>
@@ -379,7 +388,7 @@
         <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#16624f"/><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="30" cy="14" rx="15.5" ry="6"/><path d="M14.5 14v10.5c0 3.3 6.9 6 15.5 6s15.5-2.7 15.5-6V14"/><path d="M14.5 24.5V34c0 3.3 6.9 6 15.5 6S45.5 37.3 45.5 34v-9.5"/><circle cx="46.5" cy="34.5" r="7.5"/><path d="M51.8 39.8 56 44"/></g><text x="32" y="55" text-anchor="middle" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="800" letter-spacing=".1">DuckDB</text></svg>
       </div>
       <div class="brand-copy">
-        <h1 class="brand-name"><span>DuckDB Explorer</span><span class="version-badge">v1.0.5</span></h1>
+        <h1 class="brand-name"><span>DuckDB Explorer</span><span class="version-badge">v1.1.0</span></h1>
         <div class="source-caption" id="sourceCaption" hidden><span id="sampleSource" data-i18n="sampleSource">サンプルDB</span><span id="fileName"></span></div>
       </div>
     </div>
@@ -397,7 +406,10 @@
   <input id="compareFileInput" type="file" accept=".duckdb,.db,application/octet-stream" hidden>
   <div class="drop-feedback" id="dropFeedback" data-i18n="dropToOpen" hidden>ドロップしてファイルを開く</div>
   <section class="source-picker" id="sourcePicker" aria-labelledby="sourceTitle">
-    <h2 id="sourceTitle" data-i18n="sourceTitle">データベースを開く</h2>
+    <div class="picker-heading">
+      <h2 id="sourceTitle" data-i18n="sourceTitle">データベースを開く</h2>
+      <div class="local-badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg><span data-i18n="local">完全ローカル処理</span></div>
+    </div>
     <p class="picker-intro" data-i18n="pickerIntro">手元の DuckDB ファイルを読み取り専用で開きます。</p>
     <div class="picker-actions">
       <button class="local-choice" id="chooseLocal" type="button" aria-describedby="fileHint">
@@ -962,7 +974,14 @@
   function relationRequestKey(){return JSON.stringify([state.selected?.schema,state.selected?.name,String(state.page),String(state.pageSize),state.search,state.filters,state.sort])}
   function isRelationRequestCurrent(request){return Boolean(request&&request.token===state.requestToken&&request.conn===state.conn&&request.file===state.file&&request.key===relationRequestKey())}
   function hasCurrentRelationResult(){return state.relationStatus==='ready'&&isRelationRequestCurrent(state.relationRequest)}
-  function beginRelationLoad(token){clearTimeout(state.searchTimer);state.searchTimer=null;state.relationStatus='loading';state.relationError=null;state.relationErrorPanel='data';state.lastRows=[];state.lastFields=[];const request={token,conn:state.conn,file:state.file,key:relationRequestKey()};state.relationRequest=request;renderRelationState();return request}
+  function beginRelationLoad(token,focusSelector){
+    const active=document.activeElement;
+    if(active?.matches('#firstPage,#prevPage,#nextPage,#lastPage,#countRows,#mobileSort'))focusSelector='#'+active.id;
+    if(active?.matches('th[data-sort] button'))focusSelector='th[data-sort="'+CSS.escape(active.closest('th').dataset.sort)+'"] button';
+    clearTimeout(state.searchTimer);state.searchTimer=null;state.relationStatus='loading';state.relationError=null;state.relationErrorPanel='data';state.lastRows=[];state.lastFields=[];
+    const request={token,conn:state.conn,file:state.file,key:relationRequestKey(),focusSelector};
+    state.relationRequest=request;renderRelationState();return request;
+  }
   function renderRelationState(){if(!state.selected)return;if(state.relationStatus==='error'&&isRelationRequestCurrent(state.relationRequest)){renderRelationError(state.relationError,state.relationErrorPanel);return}if(hasCurrentRelationResult()){renderDataFromCache();return}renderRelationPanel(`<div class="state" role="status"><div><div class="spinner"></div><div>${escapeHtml(t('readingData'))}</div></div></div>`)}
   function setRelationError(error,request,panel='data'){if(!isRelationRequestCurrent(request))return;state.relationStatus='error';state.relationError=error;state.relationErrorPanel=panel;state.lastRows=[];state.lastFields=[];renderRelationState()}
   async function selectObject(obj){
@@ -984,8 +1003,17 @@
   function buildWhereClause(){
     const clauses=[];
     if(state.search.trim()&&state.columns.length){
-      const q=sqlLiteral(state.search.trim().toLowerCase());
-      clauses.push(`(${state.columns.map(col=>`contains(lower(coalesce(TRY_CAST(${sqlIdent(col.column_name)} AS VARCHAR), '')), ${q})`).join(' OR ')})`);
+      const term=state.search.trim().toLowerCase(),q=sqlLiteral(term);
+      const matches=state.columns.map(col=>{
+        const text=`lower(coalesce(TRY_CAST(${sqlIdent(col.column_name)} AS VARCHAR), ''))`;
+        const original=`contains(${text}, ${q})`;
+        if(!/^(?:DATETIME|TIMESTAMP(?:TZ|_S|_MS|_NS| WITH TIME ZONE| WITHOUT TIME ZONE)?)$/i.test(col.data_type))return original;
+        // Arrow displays ISO separators; DuckDB prints a space and a UTC +00 suffix.
+        let databaseTerm=term.replace(/t(?=\d|$)/,' ');
+        if(/TZ$| WITH TIME ZONE$/i.test(col.data_type))databaseTerm=databaseTerm.replace(/z$/,'+00');
+        return databaseTerm===term?original:`(${original} OR contains(${text}, ${sqlLiteral(databaseTerm)}))`;
+      });
+      clauses.push(`(${matches.join(' OR ')})`);
     }
     for(const filter of state.filters){
       const id=sqlIdent(filter.column),col=`TRY_CAST(${id} AS VARCHAR)`,lowerCol=`lower(${col})`;
@@ -1037,15 +1065,20 @@
       if(!where)state.totalRows=state.filteredRows;
       if(jumpToLast)state.page=state.filteredRows?(state.filteredRows-1n)/state.pageSize:0n;
       renderRelationHead();
-      await loadPage();
+      await loadPage(undefined,request.focusSelector);
     }catch(error){setRelationError(error,request)}
   }
-  async function loadPage(token){
+  async function loadPage(token,focusSelector){
     if(!state.selected)return;if(token===undefined)token=++state.requestToken;if(token!==state.requestToken)return;
-    const request=beginRelationLoad(token),offset=state.page*state.pageSize;
+    const request=beginRelationLoad(token,focusSelector),offset=state.page*state.pageSize;
     try{
       const result=await request.conn.query(`SELECT * FROM ${sqlIdent(state.selected.schema)}.${sqlIdent(state.selected.name)}${buildWhereClause()}${buildOrderClause()} LIMIT ${state.filteredRows===null?state.pageSize+1n:state.pageSize} OFFSET ${offset}`);
-      if(!isRelationRequestCurrent(request))return;renderData(result,request);
+      if(!isRelationRequestCurrent(request))return;
+      renderData(result,request);
+      if(request.focusSelector&&document.activeElement===document.body){
+        const control=el.dataPanel.querySelector(request.focusSelector+':enabled')||el.dataPanel.querySelector('#prevPage:enabled,#nextPage:enabled')||$('rowSearch');
+        control?.focus({preventScroll:true});
+      }
     }catch(error){setRelationError(error,request)}
   }
   function searchHighlighter(term){

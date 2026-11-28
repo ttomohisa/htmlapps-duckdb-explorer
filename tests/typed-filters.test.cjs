@@ -89,3 +89,23 @@ test('text and NULL filters retain their existing semantics on typed columns', (
   nil.applyFilter();
   assert.equal(nil.buildWhereClause(), ' WHERE "amount ""quoted""" IS NULL');
 });
+
+test('timestamp search accepts displayed ISO and DuckDB spellings without rewriting plain text columns', () => {
+  const ctx = setup('TIMESTAMP', 'equals');
+  ctx.state.columns = [
+    {column_name:'local_time', data_type:'TIMESTAMP'},
+    {column_name:'instant', data_type:'TIMESTAMP WITH TIME ZONE'},
+    {column_name:'memo', data_type:'VARCHAR'}
+  ];
+  for(const [search, expected] of [
+    ['2025-01-01T11:00:00','2025-01-01 11:00:00'],
+    ['2025-01-01T11:00:00.123456Z','2025-01-01 11:00:00.123456+00'],
+    ['2025-01-01 11:00:00','2025-01-01 11:00:00']
+  ]) {
+    ctx.state.search = search;
+    const where = ctx.buildWhereClause();
+    assert.ok(where.includes(`contains(lower(coalesce(TRY_CAST("instant" AS VARCHAR), '')), '${expected}')`));
+    assert.ok(where.includes(`contains(lower(coalesce(TRY_CAST("memo" AS VARCHAR), '')), '${search.toLowerCase()}')`));
+    if(expected !== search.toLowerCase())assert.ok(!where.includes(`contains(lower(coalesce(TRY_CAST("memo" AS VARCHAR), '')), '${expected}')`));
+  }
+});

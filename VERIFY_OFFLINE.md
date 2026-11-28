@@ -2,7 +2,7 @@
 
 ## Prepare once
 
-Run `build-standalone.bat` on Windows while online at least once. This resolves the pinned npm build inputs and downloads the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 `explorer-minimal` GitHub Release artifact. The Release ZIP and its extracted matched runtime are stored only under `.cache/` and are not part of the repository release ZIP.
+For a source checkout, run `build-standalone.bat` on Windows while online. This resolves the pinned npm build inputs, prepares both test databases and caches the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 runtime under `.cache/`. For an already published build, download an HTML file and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases). The v1.1.0 sample works directly from either HTML file. The file-replacement and comparison checks below also use the two repository fixtures.
 
 `build-standalone.bat` verifies the Builder Release archive SHA-256, Builder manifest, browser smoke-test record, and the API / Worker / WASM hashes before embedding them.
 
@@ -12,10 +12,10 @@ Run `build-standalone.bat` on Windows while online at least once. This resolves 
 2. Open browser developer tools and clear the Network panel.
 3. Enable offline mode or disconnect the device.
 4. Reload the local HTML.
-5. Open `test-data/browser-kitty-sample.duckdb`.
-6. Confirm the database overview appears before any table/view is selected.
+5. Select **Open sample database**. Confirm that `main.orders` opens without selecting a local file and displays the first 100 rows.
+6. Use the file picker to open `test-data/browser-kitty-sample.duckdb`. Confirm that a user-selected file opens in Overview.
 7. Confirm file size, schema/table/view/column counts, DuckDB version, and the object list appear.
-8. Open `main.orders`; verify 250 rows and move between pages.
+8. Press `/`, enter `main.orders`, then press Enter. Verify the value-search field receives focus. Choose **Count rows** to see 250 and **Last** to see 50 rows on the final page.
 9. Search `main.odd names` for `100%_complete`; confirm `%` and `_` are literal.
 10. Filter `main.customers` by `country contains Japan`, then test `email is NULL`.
 11. Inspect MAP / STRUCT / LIST / BLOB / NULL values in detail dialogs.
@@ -34,7 +34,7 @@ Run `build-standalone.bat` on Windows while online at least once. This resolves 
 
 - Search input is debounced.
 - Opening a database does not exact-count every table.
-- Only the selected relation is counted exactly.
+- An unknown-size relation fetches up to 101 rows to preview 100. The last short page supplies the exact result size. **Count rows** or **Last** can request an exact count earlier.
 - Column analysis runs only after explicit user action and is cached.
 - Viewer CSV / JSON exports only the loaded page.
 - SELECT / WITH / VALUES SQL results are capped by the outer 1,001-row query and only 1,000 rows are retained.
@@ -47,7 +47,7 @@ The app uses `connect-src 'none'`. Embedded DuckDB WASM bytes are transferred in
 
 ## Self-extracting variant
 
-Repeat the same checks with `dist/index.self-extract.html`. Confirm the loader finishes, the favicon matches, and no decompression/CSP error appears.
+Repeat the checks with `dist/index.self-extract.html`. The loader must unpack the page, start DuckDB-Wasm and display sample rows while offline. Verify that the favicon matches the readable version and the browser reports no decompression or CSP errors.
 
 ## DuckDB session hardening
 

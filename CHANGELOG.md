@@ -1,13 +1,26 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-11-29
 
-- Search the schema catalog with `/`, open the first matching relation with Enter, and continue straight into value search. Matching text is highlighted in the desktop table and phone cards.
-- Start with a local file chooser and an optional offline sample. Introduce the browsing and analysis tools in the chooser, restore the original page background, and let the centered desktop viewer use the space above the footer. Make the overview a navigable relation directory, and group paging, row counts and exports below the results.
+### Added
 
-- Open the bundled orders demo offline and browse the first 100 rows before requesting an exact count.
-- Keep search input focused during result updates, filter by numeric and calendar bounds, and sort records on phones.
-- Display and export dates and timestamps as readable text, preserving timestamp precision and timezone semantics.
+- Open the bundled sample directly to `main.orders`, even offline. Opening your own file starts in the database overview.
+- Press `/` to find a table or view by schema or name, then press Enter to open the first match and search its values. Matching text is highlighted in desktop tables and phone record cards.
+- Filter numeric columns by minimum, maximum or range. Date and timestamp filters include the entire ending calendar day. Phone users can choose a sort column and direction.
+
+### Changed
+
+- Preview up to 100 rows immediately. Use **Count rows** for an exact result count or **Last** to jump to the final page. Paging and current-page exports are grouped below the results.
+- Dates and timestamps in cells, record details, SQL results, CSV and JSON now use readable text. For example, `main.orders.ordered_at` for order 1 is `2025-01-01T11:00:00`. Fractional seconds are preserved and timezone-aware timestamps use UTC with a `Z` suffix.
+- The file chooser introduces Data, Columns, SQL and Overview. The overview links directly to relations, and the centered desktop workspace gives long results the space above the footer. The original Browser Kitty header and version badge accompany a local-processing indicator in the page body.
+
+### Fixed
+
+- Keep keyboard focus and the caret in the value search as results refresh. Restore the catalog’s expanded and collapsed schemas after a search.
+- Keep keyboard focus in the results when changing pages or sorting by a column.
+- Paste a displayed timestamp such as `2025-01-01T11:00:00` into the value search to find the corresponding row.
+- Allow the embedded DuckDB runtime to start in the self-extracting HTML while keeping external network access blocked.
+- Resume an interrupted GitHub Release draft for the same commit using the verified HTML files and checksums.
 
 ## 1.0.5 - 2026-11-13
 

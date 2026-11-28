@@ -349,7 +349,8 @@ test('help keeps bilingual instructions and factual limitations', () => {
 });
 
 test('application version remains visible outside the help dialog', () => {
-  assert.match(source, /class="version-badge">v1\.0\.5<\/span>/);
+  const { version } = require('../app.config.json');
+  assert.ok(source.includes(`class="version-badge">v${version}</span>`));
 });
 
 const pagerIds = ['firstPage', 'prevPage', 'nextPage', 'lastPage'];

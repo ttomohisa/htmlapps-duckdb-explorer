@@ -5,11 +5,33 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const evidence = path.resolve(process.env.GITHUB_ACTIONS ? 'test-results/mobile-label' : '.cache/mobile-label');
+const version = require('../app.config.json').version;
+
+async function checkHeader(page, label) {
+  const badge = page.locator('header .version-badge');
+  assert.equal(await badge.textContent(), 'v' + version, label + ': badge matches release version');
+  assert.equal(await badge.isVisible(), true, label + ': badge is visible');
+  assert.ok(await badge.evaluate(el => {
+    const r = el.getBoundingClientRect(), title = el.closest('h1').getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return r.left >= title.left && r.right <= title.right + 1 && style.borderRadius === '999px' &&
+      style.backgroundColor === 'rgb(240, 240, 237)' && style.borderTopColor === 'rgb(218, 219, 214)' &&
+      style.color === 'rgb(102, 105, 99)' && style.borderTopWidth === '1px';
+  }), label + ': original pill fits within the title');
+  assert.ok(await page.locator('header').evaluate(el => {
+    const reference = document.createElement('div');
+    reference.style.backgroundColor = 'color-mix(in srgb, #f5f5f2 92%, transparent)';
+    el.appendChild(reference);
+    const matches = getComputedStyle(el).backgroundColor === getComputedStyle(reference).backgroundColor;
+    reference.remove();
+    return matches;
+  }), label + ': original header color');
+}
 async function main() {
   fs.mkdirSync(evidence, { recursive: true });
   const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
   try {
-    for (const language of ['ja', 'en']) for (const [width, height] of [[1920,1080],[1360,900],[960,700],[844,390],[320,568],[393,252]]) {
+    for (const language of ['ja', 'en']) for (const [width, height] of [[1920,1080],[1360,900],[960,700],[761,700],[844,390],[320,568],[393,252]]) {
       const context = await browser.newContext({ viewport: {width,height}, locale: language, reducedMotion:'reduce' });
       const page = await context.newPage();
       const errors=[], requests=[];
@@ -21,7 +43,11 @@ async function main() {
         await page.goto(pathToFileURL(path.resolve(__dirname,'../dist/index.html')).href);
         await page.locator('#langBtn').waitFor();
         if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#langBtn').click();
+        await checkHeader(page,label);
         const picker=page.locator('#sourcePicker');
+        const local=picker.locator('.local-badge');
+        assert.equal(await local.isVisible(),true,label+': local processing is visible in the chooser');
+        assert.equal((await local.textContent()).trim(),language==='ja'?'完全ローカル処理':'Fully local processing');
         assert.equal(await picker.isVisible(),true,label+': idle chooser is visible');
         assert.equal(await page.locator('#workspace').isVisible(),false);
         assert.equal(await picker.locator('dl dd').count(),4,label+': four actual workspace views are introduced');
@@ -34,6 +60,7 @@ async function main() {
         await page.locator('#relationRows :is(th,.record-card):visible').first().waitFor();
         assert.equal(await source.innerText(),language==='ja'?'サンプルDB':'Sample database');
         assert.ok(await source.isVisible(),label+': bundled data is identified at all widths');
+        await checkHeader(page,label+' with an open database');
         const open=page.locator('#changeFileBtn');
         assert.ok(await open.isVisible(),label+': file picker remains available');
         assert.ok(await open.locator('span').evaluate(el=>el.getBoundingClientRect().width>24),label+': file action has a visible label');

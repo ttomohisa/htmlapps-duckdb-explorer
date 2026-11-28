@@ -1,5 +1,12 @@
-DuckDB Explorer v1.0.2
+DuckDB Explorer v1.1.0
 ======================
+
+Open a release download
+
+Open DuckDB-Explorer-v1.1.0.html or DuckDB-Explorer-v1.1.0-self-extract.html
+in Chrome or Edge. Both files work offline. Choose a local .duckdb or .db
+file to see its overview, or choose Open sample database to explore main.orders.
+SHA256SUMS.txt lists the checksum for each release file.
 
 Release build on Windows:
 
@@ -12,9 +19,13 @@ Release build on Windows:
    - verifies the Release ZIP SHA-256 and matched API / Worker / WASM hashes
    - builds dist/index.html and dist/index.self-extract.html
    - confirms the generated release uses the pinned Builder runtime
-3. Open dist/index.html directly with file:// and complete RELEASE_CHECKLIST.md.
+3. Open both generated HTML files directly with file:// and complete
+   RELEASE_CHECKLIST.md and VERIFY_OFFLINE.md.
+4. The release workflow builds the exact main commit after merge. For an
+   unpublished version it creates the version tag and publishes the two
+   verified HTML files with SHA256SUMS.txt and the matching changelog notes.
 
-Important v1.0.2 boundary:
+Data handling
 - the application is read-only
 - Overview, browsing, search, filters, sorting, column profiling, SQL, data dictionary HTML, and structural DB comparison are included
 - viewer export is visible-page only; SELECT-style SQL results are capped at 1,000 rows

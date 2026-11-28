@@ -34,7 +34,7 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Release version must be MAJOR.MINOR.PATCH: $version" }
           $changelog = Get-Content -Raw -Encoding UTF8 CHANGELOG.md
           $escaped = [regex]::Escape($version)
-          $section = [regex]::Match($changelog, "(?ms)^##\s+\[?$escaped\]?[^\r\n]*\r?\n(?<notes>.*?)(?=^##\s+|\z)")
+          $section = [regex]::Match($changelog, "(?ms)^##[ \t]+\[?$escaped\]?(?=[ \t\r\n]|$)[^\r\n]*\r?\n(?<notes>.*?)(?=^##[ \t]+|\z)")
           if (-not $section.Success -or [string]::IsNullOrWhiteSpace($section.Groups['notes'].Value)) { throw "Missing CHANGELOG.md section for $version" }
           "tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           New-Item -ItemType Directory -Force release | Out-Null
@@ -90,10 +90,23 @@ jobs:
           TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG" --repo "$GH_REPO" --json tagName >/dev/null 2>&1; then
-            echo "GitHub Release $TAG already exists; no duplicate will be created."
-            exit 0
-          fi
+          readable="DuckDB-Explorer-$TAG.html"
+          compact="DuckDB-Explorer-$TAG-self-extract.html"
+          # Listing includes drafts with the write token and distinguishes absence from API errors.
+          info="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | if .draft then \"draft\", .target_commitish else \"published\", (.assets[] | select(.state == \"uploaded\" and .size > 0) | .name) end")"
+          mapfile -t release_fields <<< "$info"
+          case "${release_fields[0]}" in
+            published)
+              for file in "$readable" "$compact" SHA256SUMS.txt; do
+                grep -Fxq -- "$file" <<< "$info" || { echo "Published release $TAG is missing $file." >&2; exit 1; }
+              done
+              echo "GitHub Release $TAG already contains both HTML variants and the checksum file."
+              exit 0 ;;
+            draft)
+              [[ "${release_fields[1]:-}" == "$TARGET_SHA" ]] || { echo "Draft $TAG targets another commit." >&2; exit 1; } ;;
+            '') ;;
+            *) echo "Could not identify release state for $TAG." >&2; exit 1 ;;
+          esac
           # Matching refs returns [] when this version tag does not exist. An actual API
           # failure still stops the job, instead of treating its JSON error as a SHA.
           existing="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")"
@@ -102,13 +115,19 @@ jobs:
             echo 'Refusing to move an existing version tag or publish mismatched release assets.' >&2
             exit 1
           fi
-          test -s "release/DuckDB-Explorer-$TAG.html"
-          test -s "release/DuckDB-Explorer-$TAG-self-extract.html"
+          test -s "release/$readable"
+          test -s "release/$compact"
           test -s release/SHA256SUMS.txt
           test -s release/RELEASE_NOTES.md
+          (cd release && sha256sum "$readable" "$compact" | diff -u SHA256SUMS.txt -)
+          if [[ "${release_fields[0]}" == draft ]]; then
+            gh release upload "$TAG" "release/$readable" "release/$compact" release/SHA256SUMS.txt --clobber --repo "$GH_REPO"
+            gh release edit "$TAG" --draft=false --target "$TARGET_SHA" --title "DuckDB Explorer $TAG" --notes-file release/RELEASE_NOTES.md --repo "$GH_REPO"
+            exit 0
+          fi
           gh release create "$TAG" \
-            "release/DuckDB-Explorer-$TAG.html" \
-            "release/DuckDB-Explorer-$TAG-self-extract.html" \
+            "release/$readable" \
+            "release/$compact" \
             release/SHA256SUMS.txt \
             --target "$TARGET_SHA" \
             --title "DuckDB Explorer $TAG" \

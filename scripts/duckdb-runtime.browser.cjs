@@ -82,10 +82,15 @@ async function checkExploration(page, mobile) {
     await page.locator('#countRows').click();
     await page.locator('#rowCount').filter({hasText:'250'}).waitFor({state:'visible'});
   }
-  await page.locator('#lastPage').click();
+  const nextPage=page.locator('#nextPage');
+  await nextPage.press('Enter');
+  await status.filter({hasText:'101–200'}).waitFor({state:'visible'});
+  assert.ok(await nextPage.evaluate(el=>el===document.activeElement), 'Keyboard paging keeps focus on Next');
+  await page.locator('#lastPage').press('Enter');
   await status.filter({hasText:'201–250'}).waitFor({state:'visible'});
   assert.equal(await rows.count(), 50);
   assert.equal(await page.locator('#lastPage').isDisabled(), true);
+  assert.ok(await page.locator('#prevPage').evaluate(el=>el===document.activeElement),'Last moves focus to an enabled paging control');
   await page.locator('#firstPage').click();
   await status.filter({hasText:'1–100'}).waitFor({state:'visible'});
 
@@ -93,8 +98,11 @@ async function checkExploration(page, mobile) {
     await page.locator('#mobileSort').selectOption('desc:0');
   } else {
     const header = page.locator('th[data-sort="order_id"]');
-    await header.click();
-    await page.locator('th[data-sort="order_id"][aria-sort="ascending"]').click();
+    await header.locator('button').press('Enter');
+    const ascending=page.locator('th[data-sort="order_id"][aria-sort="ascending"] button');
+    await ascending.waitFor();
+    assert.ok(await ascending.evaluate(el=>el===document.activeElement),'Keyboard sorting keeps focus on the same header');
+    await ascending.press('Enter');
   }
   const topId = mobile ? '.record-field-value' : '[data-column="order_id"]';
   await rows.first().locator(topId).first().filter({hasText:/^250$/}).waitFor({state:'visible'});

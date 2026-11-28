@@ -35,6 +35,10 @@ GitHub Pagesから最初のHTMLを取得した後、選択したDuckDBファイ�
 
 [GitHub Pages版](https://ttomohisa.github.io/htmlapps-duckdb-explorer/)を開くだけで利用できます。インストールや登録は不要です。
 
+### オフラインで使う
+
+[最新の GitHub Release](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases/latest) から HTML を1つダウンロードし、Chrome または Edge で開きます。通常版と自己展開版には同じアプリ、ランタイム、サンプルデータベースが入っています。ダウンロードしたファイルの SHA-256 は添付の `SHA256SUMS.txt` で確認できます。
+
 ### 正式リリースと同じ単一HTMLをビルドする
 
 Windowsで以下を実行します。
@@ -63,7 +67,7 @@ build-standalone.bat
 
 [PCの起動画面を見る](assets/start-desktop.png)
 
-1. 「ファイルを選択…」から自分の `.duckdb` / `.db` を開くか、画面にドロップします。同梱の注文データを見たいときは「サンプルDBを開く」を選んでください。
+1. 「ファイルを選択…」から自分の `.duckdb` / `.db` を開くか、画面にドロップします。「サンプルDBを開く」を選ぶと、同梱の注文テーブル `main.orders` が直接開きます。
 2. 自分のファイルを開くと、**概要**にテーブルとビューが並びます。
 3. `/` キーでテーブル・ビューの検索欄を開きます。`main.orders` のようにスキーマ名を含めて検索でき、Enter で先頭の候補を開くと値の検索欄に移ります。
 4. 値の検索欄に `paid` と入力すると、全列を対象に行を絞り込み、一致箇所を強調表示します。金額の上下限や期間はフィルタで指定できます。列見出し、またはスマートフォンの「並べ替え」で表示順を変えられます。
@@ -184,11 +188,13 @@ npmやBuilder GitHub Releaseからの取得はビルド時処理であり、ユ�
 
 ## マージ後の自動リリース
 
-PRを`main`へマージすると、`.github/workflows/release-on-main.yml`が固定済みランタイムを使ってビルドと検査を行います。`app.config.json`のバージョンが未公開であれば、対象の`main`コミットに`vMAJOR.MINOR.PATCH`タグを作成し、通常版・自己展開版の単一HTMLと`SHA256SUMS.txt`を添付してGitHub Releaseを公開します。リリースノートは`CHANGELOG.md`の該当バージョンから取得します。同じバージョンのリリースは重複作成せず、既存タグが別コミットを指している場合は移動せず停止します。ビルドが失敗した場合はタグもReleaseも作成しません。PRのマージ自体は自動化しません。
+`main` への push を受けて、`.github/workflows/release-on-main.yml` が通常版と自己展開版の HTML をビルド・検証します。`app.config.json` が新しいバージョンなら、そのコミットの `vMAJOR.MINOR.PATCH` タグで両ファイルと `SHA256SUMS.txt` を公開します。リリースノートは `CHANGELOG.md` の該当バージョンから取得します。
+
+公開が中断した場合は、同じコミットのワークフローを再実行します。そのコミットの下書きから公開を再開でき、配布ファイルが揃った公開済みリリースはそのままです。対象コミットが競合した場合や公開済みリリースに必要なファイルが欠けている場合は停止します。
 
 ## リリース確認
 
-正式リリース前は`build-standalone.bat -ForceDownload`を実行し、[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)に沿って確認します。offline回帰の詳細は[VERIFY_OFFLINE.md](VERIFY_OFFLINE.md)にあります。
+リリース用 PR のマージ前に、`app.config.json` のバージョンが公開済みの版より新しく、変更履歴の見出しと一致することを確認します。`build-standalone.bat -ForceDownload` を実行し、[リリースチェックリスト](RELEASE_CHECKLIST.md)と[オフライン検証手順](VERIFY_OFFLINE.md)で動作を確認してください。
 
 ## Contributing
 
@@ -202,4 +208,4 @@ Copyright © 2026 ttomohisa
 
 ### 表示状態の回帰テスト
 
-依存パッケージ不要の回帰テストにはNode.js 18以降を使います。リポジトリのルートで `node --test` を実行してください。`scripts/check-repository.ps1` もソースとルートのHTMLのテストを実行し、リリース検証では通常版HTMLと自己展開版の復元内容にも同じテストを実行します。リリース手順は通常版のビルド成果物を検証してからルートの `duckdb-explorer.html` にコピーし、更新後も検証します。古いルートのHTMLで再ビルドが妨げられないこと、検証失敗時に置き換えられないこともPowerShellでテストします。埋め込み用の定数だけを正規化したソースとの一致も検証します。小さな架空の行とDOM・クエリのテストダブルを使い、実データベースやブラウザーは使用しません。
+Node.js 18 以降で、リポジトリのルートから `node --test` を実行します。リリースビルドはテンプレート、生成した両形式の HTML、ルートの配布用コピー `duckdb-explorer.html` を検証します。PR のブラウザーテストでは Chromium のデスクトップ幅とスマートフォン幅で実際の DuckDB ファイルを開き、検索、書き出し、SQL、構造比較、オフラインでのサンプル読み込みを確認します。
