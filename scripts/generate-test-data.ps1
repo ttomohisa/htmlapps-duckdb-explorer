@@ -11,6 +11,8 @@ $Version = "v1.4.0"
 $CacheDir = Join-Path $Root ".cache/duckdb-cli-$Version"
 $ZipPath = Join-Path $CacheDir "duckdb_cli-windows-amd64.zip"
 $Downloaded = $false
+# Preserve Japanese identifiers and values when piping SQL to the CLI in Windows PowerShell.
+$OutputEncoding = New-Object System.Text.UTF8Encoding -ArgumentList $false
 $ExpectedWindowsZipSha256 = "efceab16ece9e6be24ddd1ce82a58ca23d27bc4c5defbea40e3bcb82adeed41a"
 
 function Get-Sha256FileHex([string]$Path) {
