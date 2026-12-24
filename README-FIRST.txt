@@ -1,12 +1,14 @@
-DuckDB Explorer v1.1.0
+DuckDB Explorer v1.1.1
 ======================
 
 Open a release download
 
-Open DuckDB-Explorer-v1.1.0.html or DuckDB-Explorer-v1.1.0-self-extract.html
+Open DuckDB-Explorer-v1.1.1.html or DuckDB-Explorer-v1.1.1-self-extract.html
 in Chrome or Edge. Both files work offline. Choose a local .duckdb or .db
 file to see its overview, or choose Open sample database to explore main.orders.
-SHA256SUMS.txt lists the checksum for each release file.
+For instructions and app information, select ? in the header. The version,
+license and build time (UTC) are at the end of Help.
+SHA256SUMS.txt lists the checksum for each release HTML.
 
 Release build on Windows:
 
@@ -21,9 +23,10 @@ Release build on Windows:
    - confirms the generated release uses the pinned Builder runtime
 3. Open both generated HTML files directly with file:// and complete
    RELEASE_CHECKLIST.md and VERIFY_OFFLINE.md.
-4. The release workflow builds the exact main commit after merge. For an
-   unpublished version it creates the version tag and publishes the two
-   verified HTML files with SHA256SUMS.txt and the matching changelog notes.
+4. The merge commit is built once. For a version bump with changelog notes,
+   both live Pages HTML files must match that build before the version tag
+   and GitHub Release can publish. The Release has both HTML files and
+   SHA256SUMS.txt. If publishing fails, re-run failed jobs, not the entire build.
 
 Data handling
 - the application is read-only

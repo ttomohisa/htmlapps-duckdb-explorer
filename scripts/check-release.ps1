@@ -35,7 +35,7 @@ $version = [string]$config.version
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "app.config.json requires a MAJOR.MINOR.PATCH version." }
 
 $requiredSourceTokens = @(
-  "v$version",
+  "const buildVersion = 'v' + BUILD_MANIFEST.app.version;",
   "DuckDBAccessMode.READ_ONLY",
   "SET autoinstall_known_extensions=false",
   "SET autoload_known_extensions=false",
@@ -58,7 +58,9 @@ $requiredSourceTokens = @(
   "duckdb_views() WHERE NOT internal",
   'class="app-header"',
   'class="header-inner"',
-  'class="version-badge"',
+  'id="footerVersion"',
+  'id="buildVersion"',
+  'id="builtAt"',
   'id="fileName"',
   'id="headerFile"',
   'class="language-button"',
@@ -253,7 +255,7 @@ if ($RequireBuiltOutput) {
 
   $builtHtml = Get-Content -Raw -Encoding UTF8 (Join-Path $distRoot "index.html")
   if (-not $builtHtml.Contains(('"version":"{0}"' -f $version))) { throw "dist/index.html does not contain app version $version." }
-  if (-not $builtHtml.Contains("v$version")) { throw "dist/index.html does not show v$version." }
+  if (-not $builtHtml.Contains("const buildVersion = 'v' + BUILD_MANIFEST.app.version;")) { throw "dist/index.html must use the verified manifest version in app info." }
   if ($builtHtml -notmatch $cspNonePattern) { throw "dist/index.html must keep connect-src none." }
   if ($builtHtml -match 'connect-src[^;]*(?:https?:|wss?:|\*)') { throw "dist/index.html CSP must not allow external network schemes." }
 

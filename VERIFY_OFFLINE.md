@@ -2,7 +2,7 @@
 
 ## Prepare once
 
-For a source checkout, run `build-standalone.bat` on Windows while online. This resolves the pinned npm build inputs, prepares both test databases and caches the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 runtime under `.cache/`. For an already published build, download an HTML file and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases). The v1.1.0 sample works directly from either HTML file. The file-replacement and comparison checks below also use the two repository fixtures.
+For a source checkout, run `build-standalone.bat` on Windows while online. This resolves the pinned npm build inputs, prepares both test databases and caches the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 runtime under `.cache/`. For an already published build, download an HTML file and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/ttomohisa/htmlapps-duckdb-explorer/releases). The bundled orders sample works directly from either HTML file. The file-replacement and comparison checks below also use the two repository fixtures.
 
 `build-standalone.bat` verifies the Builder Release archive SHA-256, Builder manifest, browser smoke-test record, and the API / Worker / WASM hashes before embedding them.
 
@@ -26,9 +26,13 @@ For a source checkout, run `build-standalone.bat` on Windows while online. This 
 16. Save a SQL result as CSV/JSON and confirm no more than 1,000 rows are retained.
 17. Save the data dictionary HTML; confirm it contains metadata and completed profiles but no table rows.
 18. Compare `browser-kitty-sample.duckdb` with `browser-kitty-sample-after.duckdb` and confirm structural differences appear.
-19. Switch Japanese / English and repeat the main flow at a smartphone viewport.
-20. Confirm there is no horizontal page scroll and bottom navigation does not cover content.
+19. Switch Japanese / English and repeat the main flow at a 320px-wide smartphone viewport. Open Help with the keyboard. Check its last section for the version, MIT license and build time in UTC; close it with ×, Escape and a backdrop click. Clicking inside Help must leave it open.
+20. On phones, confirm that the header title fits with both language and Help controls, the footer and local-processing indicator are hidden, there is no horizontal page scroll and bottom navigation does not cover the content. Cancel the file picker: the open database should stay in place. Reload: the database should close and the selected language should remain if storage is available.
 21. Confirm DevTools Network has no HTTP, HTTPS, WebSocket, analytics, CDN, or DuckDB WASM fetch caused by app operation.
+
+## Local file-read fallback
+
+On a browser where the worker cannot read local file handles (observed in desktop WebKit under `file://`), open the bundled sample and then a small local DuckDB file. Check the table rows, run a read-only query and compare another small file. The app retries a `NotReadableError` from memory for files up to 32 MiB only. A larger file with the same error must report the limit without copying it. Test an invalid database separately: it must not be accepted as a valid file. Do not simulate an arbitrary parser error and treat that as a file-read failure.
 
 ## Large-data sanity checks
 

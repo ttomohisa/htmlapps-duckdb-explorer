@@ -319,7 +319,7 @@ test('relation reselection recovers a failed page through metadata and row reloa
 });
 
 // Current-use help copy is checked on every generated variant by the same CI path.
-const help = source.match(/<dialog id="helpDialog">([\s\S]*?)<\/dialog>/)[1];
+const help = source.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)[1];
 const translations = vm.runInNewContext('(' + source.match(/const I18N=(\{[\s\S]*?\n  \});/)[1] + ')');
 
 test('help describes current use without version-scoped release notes', () => {
@@ -348,9 +348,13 @@ test('help keeps bilingual instructions and factual limitations', () => {
   assert.match(translations.en.helpNote3, /may not open/);
 });
 
-test('application version remains visible outside the help dialog', () => {
-  const { version } = require('../app.config.json');
-  assert.ok(source.includes(`class="version-badge">v${version}</span>`));
+test('Help and desktop footer report the real embedded build', () => {
+  assert.match(help, /class="build-details"/);
+  assert.match(help, /id="buildVersion"/);
+  assert.match(help, /id="builtAt"/);
+  assert.ok(source.includes("'v' + BUILD_MANIFEST.app.version"));
+  assert.ok(source.includes("$('footerVersion').textContent = $('buildVersion').textContent = buildVersion"));
+  assert.ok(source.includes("buildTime.dateTime = BUILD_MANIFEST.generatedAtUtc"));
 });
 
 const pagerIds = ['firstPage', 'prevPage', 'nextPage', 'lastPage'];
@@ -700,7 +704,7 @@ test('two rapid file choices only register and open the latest database', async 
     hardenDuckDBSession:async()=>{},loadObjects:async()=>actions.push(['objects',state.conn.id])
   });
   assert.match(source,/let openFileGeneration=0,openFileQueue=Promise.resolve\(\)/);
-  vm.runInContext('let openFileGeneration=0,openFileQueue=Promise.resolve();\n'+actual('openFile'),ctx);
+  vm.runInContext('let openFileGeneration=0,openFileQueue=Promise.resolve();\n'+actual('openLocalDatabase')+'\n'+actual('openFile'),ctx);
   const a=ctx.openFile({name:'a.duckdb',size:1});
   await initializing.promise;
   const b=ctx.openFile({name:'b.duckdb',size:2});

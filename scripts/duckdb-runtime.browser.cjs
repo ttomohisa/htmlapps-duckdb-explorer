@@ -173,7 +173,8 @@ async function checkSession(browser, variant, mobile) {
     await (await firstChooser).setFiles([]);
     assert.equal(await picker.isVisible(), true, 'Cancel keeps the database closed');
     await page.locator('#chooseSample').click();
-    await page.locator('#rowSearch').waitFor({timeout:15000});
+    // Cold compilation of the bundled WASM can take longer on shared CI runners.
+    await page.locator('#rowSearch').waitFor();
     assert.equal(await page.locator('#sampleSource').isVisible(), true, 'The selected sample is identified');
     assert.equal(await page.locator('#changeFileBtn').isVisible(), true);
     await checkExploration(page, mobile);
@@ -209,6 +210,22 @@ async function checkSession(browser, variant, mobile) {
     await page.locator('#comparisonView .diff-stat-value').first().waitFor({state:'visible'});
     const diffCounts = await page.locator('#comparisonView .diff-stat-value').allTextContents();
     assert.ok(diffCounts.some(value=>Number(value.replace(/[^0-9]/g,''))>0),'Fixture comparison reports at least one difference');
+    if(mobile){
+      await page.setViewportSize({width:320,height:568});
+      const pane=page.locator('#comparisonView');
+      await pane.focus();
+      await page.keyboard.press('End');
+      await page.waitForFunction(()=>document.getElementById('comparisonView').scrollTop>0);
+      const row=pane.locator('.diff-row').first();
+      await row.scrollIntoViewIfNeeded();
+      const reachable=await row.evaluate(n=>{
+        const r=n.getBoundingClientRect(),p=n.closest('#comparisonView'),b=p.getBoundingClientRect();
+        return p.clientHeight>200&&r.top>=b.top-1&&r.bottom<=b.bottom+1&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      });
+      assert.ok(reachable,'At 320px, a full difference row is visible and hit-testable above the bottom navigation');
+      await pane.focus();await page.keyboard.press('Home');await page.waitForFunction(()=>document.getElementById('comparisonView').scrollTop===0);
+      await page.setViewportSize({width:390,height:844});
+    }
     // A local file dragged from the OS is available through DataTransfer.files.
     const dropFile = await page.evaluateHandle(() => {
       const input = document.createElement('input');

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.1 - 2026-12-24
+
+### Changed
+
+- Put the file picker and bundled sample first. The opening screen now explains the app in one short description; detailed instructions stay in Help.
+- Keep the original DuckDB header and database icon. The header no longer shows the version. The end of Help lists the version, MIT license and build time in UTC.
+- Keep the local-processing indicator on the desktop file chooser. On phones, leave the indicator and desktop footer out so the file actions and results have more room.
+- Publish the two HTML downloads from the same build used by GitHub Pages. A version bump releases only after both live files match that build.
+
+### Fixed
+
+- If the worker cannot read a local file when opening the downloaded HTML directly, retry that read-only open for files up to 32 MiB. Larger files are not copied into memory. This also applies to the second file in a comparison.
+- Open the app and switch languages even when the browser blocks access to the language preference.
+- Keep Help open when a pointer starts inside the dialog and ends outside. Dropping a file while a dialog is open no longer replaces the active database.
+- Let the comparison heading, filenames and differences scroll together in small or short windows. If a later comparison fails, identify any retained results as belonging to the previous comparison.
+- Show the reason when SQL is rejected, translate the error details label and clarify when dropping a file replaces the open database rather than comparing it.
+
 ## 1.1.0 - 2026-11-29
 
 ### Added

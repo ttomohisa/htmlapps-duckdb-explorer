@@ -35,7 +35,7 @@ function opening(inflateAsset) {
     },
     hardenDuckDBSession() {}, loadObjects() {}, toast() {}, renderOpenError(error, demo) { errors.push({message:error.message, demo}); }
   });
-  vm.runInContext('let openFileGeneration=0,openFileQueue=Promise.resolve();\n' + source.slice(start, end), context);
+  vm.runInContext('let openFileGeneration=0,openFileQueue=Promise.resolve();\n' + source.slice(source.indexOf('  async function openLocalDatabase('), end), context);
   return { open: context.openFile, state, errors };
 }
 
@@ -60,4 +60,52 @@ test('a late sample decoding failure cannot interrupt a subsequently selected fi
   await Promise.all([file, sample]);
   assert.equal(page.state.file.name, 'latest.duckdb');
   assert.deepEqual(page.errors, []);
+});
+
+// Exercise the production reader without allocating a large database. Its caller
+// owns the worker, and terminates it when an open fails or a newer file wins.
+function localReader({protocol='file:',size=8,error=null,staleAt=null,bufferError=null}={}) {
+  const src=source.slice(source.indexOf('  async function openLocalDatabase('),source.indexOf('  async function openFile('));
+  let current=true;const calls=[];
+  const seen=key=>{calls.push(key);if(staleAt===key)current=false;};
+  const context=vm.createContext({location:{protocol},Uint8Array});
+  vm.runInContext(src,context);
+  const db={
+    async registerFileHandle(_name,_file,_protocol,direct){assert.equal(direct,true);seen('handle')},
+    async open(options){
+      assert.equal(options.accessMode,47);assert.equal(options.query.castBigIntToDouble,false);
+      assert.equal(options.query.castDecimalToDouble,false);assert.equal(options.query.castTimestampToDate,false);
+      seen('open:'+options.path);if(options.path==='test.duckdb'&&error)throw error;
+      if(options.path.startsWith('buffer-')&&bufferError)throw bufferError;
+    },
+    async registerFileBuffer(name,data){assert.equal(name,'buffer-test.duckdb');assert.deepEqual([...data],[42]);seen('buffer')}
+  };
+  return {calls,run:()=>context.openLocalDatabase(db,7,47,'test.duckdb',{size,async arrayBuffer(){seen('read');return Uint8Array.from([42]).buffer}},()=>current)};
+}
+const unreadable=new Error('NotReadableError: The I/O read operation failed.');
+test('working handles are read-only and never copied, regardless of database size',async()=>{
+  const r=localReader({size:100*1024*1024});assert.equal(await r.run(),true);assert.deepEqual(r.calls,['handle','open:test.duckdb']);
+});
+test('file-origin I/O fallback uses a fresh alias, opens it read-only once, and includes 32 MiB',async()=>{
+  const r=localReader({error:unreadable,size:32*1024*1024});assert.equal(await r.run(),true);
+  assert.deepEqual(r.calls,['handle','open:test.duckdb','read','buffer','open:buffer-test.duckdb']);
+});
+test('a failed file-origin handle above 32 MiB gives specific guidance without allocating a copy',async()=>{
+  const r=localReader({error:unreadable,size:32*1024*1024+1});
+  await assert.rejects(r.run,err=>err.helpKey==='fileHandleLimit');assert.deepEqual(r.calls,['handle','open:test.duckdb']);
+});
+for(const [label,opts] of [
+  ['hosted database',{protocol:'https:',error:unreadable}],
+  ['invalid file',{error:new Error('Invalid database header')}],
+  ['permission denied',{error:new DOMException('Denied','NotAllowedError')}],
+])test(label+': a different failure is not retried',async()=>{
+  const r=localReader(opts);await assert.rejects(r.run,err=>err===opts.error);assert.deepEqual(r.calls,['handle','open:test.duckdb']);
+});
+for(const boundary of ['handle','read','buffer'])test('a file switch while awaiting '+boundary+' stops the superseded read',async()=>{
+  const r=localReader({error:unreadable,staleAt:boundary});assert.equal(await r.run(),false);
+  assert.equal(r.calls.at(-1),boundary);assert.ok(!r.calls.includes('open:buffer-test.duckdb'));
+});
+test('a failed buffer retry is not repeated',async()=>{
+  const last=new Error('Cannot read file');const r=localReader({error:unreadable,bufferError:last});
+  await assert.rejects(r.run,err=>err===last);assert.equal(r.calls.filter(c=>c==='read').length,1);
 });
