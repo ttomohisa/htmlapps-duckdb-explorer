@@ -246,7 +246,7 @@ if ($RequireBuiltOutput) {
   try {
     foreach ($variant in @("index.html", "index.self-extract.html")) {
       $env:APP_HTML = Join-Path $distRoot $variant
-      & node --test (Join-Path $Root "tests/relation-state.test.cjs") (Join-Path $Root "tests/toolbar-layout.test.cjs") (Join-Path $Root "tests/demo-database.test.cjs") (Join-Path $Root "tests/typed-filters.test.cjs") (Join-Path $Root "tests/temporal-values.test.cjs")
+      & node --test (Join-Path $Root "tests/relation-state.test.cjs") (Join-Path $Root "tests/toolbar-layout.test.cjs") (Join-Path $Root "tests/demo-database.test.cjs") (Join-Path $Root "tests/typed-filters.test.cjs") (Join-Path $Root "tests/temporal-values.test.cjs") (Join-Path $Root "tests/record-key-compare.test.cjs") (Join-Path $Root "tests/shareable-dictionary.test.cjs")
       if ($LASTEXITCODE -ne 0) { throw "Standalone regression tests failed for $variant." }
     }
   } finally {

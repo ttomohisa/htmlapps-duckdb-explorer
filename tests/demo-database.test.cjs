@@ -25,7 +25,7 @@ function opening(inflateAsset) {
   const end = source.indexOf('\n  async function ', start + 1);
   const state = {}, errors = [];
   const context = vm.createContext({
-    state, el: { fileName: {}, fileMeta: {} }, clearTimeout, console: { error() {} },
+    state, el: { fileName: {}, fileMeta: {} }, $:()=>({open:false}), resetSharedDictionary(){}, clearTimeout, console: { error() {} },
     inflateAsset, assetBundle: { demoDatabase: {} }, File: require('node:buffer').File,
     t: key => key,
     showWorkspace() {}, renderFullState() {}, formatBytes() {}, disposeDatabase() {},

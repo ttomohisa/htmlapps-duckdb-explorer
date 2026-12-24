@@ -206,12 +206,38 @@ async function checkSession(browser, variant, mobile) {
     const report = await downloadText(page, '#saveSchemaReportBtn', /-data-dictionary\.html$/);
     assert.match(report,/reportData/);
     assert.match(report,/browser-kitty-sample/);
+    await page.locator('#openSharedDictionaryBtn').click();
+    const sharedSave=page.locator('#saveSharedDictionaryBtn');
+    assert.equal(await sharedSave.isDisabled(),true,'Shareable dictionary starts with no disclosure selected');
+    await page.locator('#shareChoices label').filter({hasText:'main.orders'}).locator('input').check();
+    const shared=await downloadText(page,'#saveSharedDictionaryBtn',/^dictionary\.html$/);
+    assert.match(shared,/main\.orders/);assert.match(shared,/subtotal/);assert.match(shared,/DECIMAL\(12,2\)/);
+    assert.doesNotMatch(shared,/main\.customers|browser-kitty-sample|reportData|CREATE VIEW|<script[ >]/i);
+    await page.locator('#shareDictionaryDialog').waitFor({state:'hidden'});
     await page.locator('#compareFileInput').setInputFiles(compareFile);
     await page.locator('#comparisonView .diff-stat-value').first().waitFor({state:'visible'});
     const diffCounts = await page.locator('#comparisonView .diff-stat-value').allTextContents();
     assert.ok(diffCounts.some(value=>Number(value.replace(/[^0-9]/g,''))>0),'Fixture comparison reports at least one difference');
+    await page.locator('#recordCompare > summary').click();
+    await page.locator('#recordTable').selectOption({label:'main.orders'});
+    await page.locator('#recordKey').selectOption({label:'order_id'});
+    await page.locator('#recordValue').fill('1');
+    await page.locator('#recordValue').press('Enter');
+    const changed=page.locator('#recordResult .record-change');
+    await changed.first().waitFor({state:'visible'});
+    assert.deepEqual(await changed.locator('th').allTextContents(),['status','subtotal','tax','total','note','metadata','source']);
+    const amount=changed.filter({has:page.locator('th',{hasText:'subtotal'})});
+    assert.match(await amount.locator('td').nth(0).innerText(),/24\.35/);
+    assert.match(await amount.locator('td').nth(1).innerText(),/20\.00/);
+    await page.locator('#recordValue').fill('no such key');
+    assert.equal(await changed.count(),0,'Editing the key immediately clears old values');
+    await page.locator('#recordRun').click();
+    await page.locator('#recordResult .record-message').waitFor({state:'visible'});
+    assert.equal(await changed.count(),0,'No match must not materialize any record values');
+    await page.locator('#recordCompare > summary').click();
     if(mobile){
       await page.setViewportSize({width:320,height:568});
+      await page.locator('#compareAgainBtn').click({trial:true}); // A decorative vertical arrow must not intercept taps.
       const pane=page.locator('#comparisonView');
       await pane.focus();
       await page.keyboard.press('End');

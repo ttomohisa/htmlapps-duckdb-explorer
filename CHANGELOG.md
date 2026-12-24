@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.1.1 - 2026-12-24
+## 1.2.0 - 2026-12-24
+
+### Added
+
+- Look up one record across two local databases by key. When both sides have exactly one match, compare the fields side by side; a missing record and a non-unique key have separate outcomes. Neither database is modified.
+- Save a shareable HTML dictionary for just the tables and views you choose. It lists names, column types and nullability without including source filenames, row counts, defaults, view SQL, profile statistics or data values. Type labels omit private details such as ENUM members. The existing full dictionary is still available.
 
 ### Changed
 

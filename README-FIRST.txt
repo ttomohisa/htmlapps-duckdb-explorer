@@ -1,9 +1,9 @@
-DuckDB Explorer v1.1.1
+DuckDB Explorer v1.2.0
 ======================
 
 Open a release download
 
-Open DuckDB-Explorer-v1.1.1.html or DuckDB-Explorer-v1.1.1-self-extract.html
+Open DuckDB-Explorer-v1.2.0.html or DuckDB-Explorer-v1.2.0-self-extract.html
 in Chrome or Edge. Both files work offline. Choose a local .duckdb or .db
 file to see its overview, or choose Open sample database to explore main.orders.
 For instructions and app information, select ? in the header. The version,
@@ -30,9 +30,11 @@ Release build on Windows:
 
 Data handling
 - the application is read-only
-- Overview, browsing, search, filters, sorting, column profiling, SQL, data dictionary HTML, and structural DB comparison are included
+- use Overview to compare structures or look up one record across two files by key
+- use the shareable dictionary for just the selected table/view names, column names, types and nullability
+- the full dictionary also includes file data, defaults, view SQL and completed profiles; review it before sharing
 - viewer export is visible-page only; SELECT-style SQL results are capped at 1,000 rows
-- row-by-row DB diff, write SQL, automatic all-column profiling, and whole-table export are out of scope
+- exhaustive row-by-row DB diff, write SQL, automatic all-column profiling, and whole-table export are out of scope
 - release builds use the pinned explorer-minimal matched runtime from htmlapps-duckdb-wasm-builder v0.1.2
 - the runtime GitHub download is build-time only; the generated app keeps connect-src 'none'
 

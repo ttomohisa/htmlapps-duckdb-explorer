@@ -24,8 +24,8 @@ In the sample database, searching `main.orders` for `paid` returns 50 orders. Th
 - **Read-only data browser** — Page through 100 rows at a time with First / Previous / Next / Last, search, filter, sort, and inspect nested LIST / STRUCT / MAP values without modifying the source database.
 - **On-demand column analysis** — Run NULL counts, estimated distinct counts, numeric summaries, date ranges, text-length summaries, and common-value checks only when requested.
 - **Guarded read-only SQL** — Run one `SELECT` / `WITH` / `VALUES` / `SHOW` / `DESCRIBE` / `DESC` / `EXPLAIN` statement at a time. SELECT-style results are capped at 1,000 rows.
-- **Data dictionary HTML** — Export database structure, view definitions, and column profiles already computed during the current session. Table rows are not included.
-- **Structural database comparison** — Compare schemas, tables, views, column definitions (including order), view SQL, and estimated row-count changes between two local DuckDB files. Row-by-row data diff is intentionally out of scope.
+- **Data dictionary HTML** — Save selected tables or views as a shareable list of columns, types and nullability. A separate full report includes the view definitions and profiles you have already run.
+- **Structural database comparison** — Compare schemas, tables, views, column definitions (including order), view SQL, and estimated row-count changes between two local DuckDB files. This does not scan for changed rows. To check a known record, compare it separately by key.
 - **Japanese / English UI** — Desktop and smartphone layouts are included.
 - **Fully local runtime** — The distributed HTML contains the required runtime assets and uses a CSP with `connect-src 'none'`.
 
@@ -71,7 +71,7 @@ After building, `dist/index.html` can be opened directly with `file://` and used
 4. Type `paid` in the value search to find matching rows across all columns. Matches are highlighted in the table and on phone record cards. Use the filter for numeric bounds or inclusive dates, and sort using a column header or the phone’s sort control.
 5. Run column analysis only for columns you want to inspect.
 6. Use **SQL** for guarded read-only statements.
-7. From **Overview**, save a data dictionary HTML or compare another DuckDB file.
+7. Use **Overview** to export a dictionary, compare database structures or look up a particular record in two files.
 
 The first page displays up to 100 rows. Choose **Count rows** or **Last** to calculate an exact count when needed. Dates and timestamps share the same text representation across the viewer, SQL, CSV and JSON. For example, the first order was placed at `2025-01-01T11:00:00`. Timezone-aware timestamps use UTC with a `Z` suffix. For a `TIME WITH TIME ZONE` column, use `CAST(column_name AS VARCHAR)` in SQL to inspect its original offset.
 
@@ -91,15 +91,23 @@ Query history is memory-only and is cleared when another database is opened.
 
 ### Data dictionary HTML
 
-The generated report contains file/database summary information, schemas, tables, views, column definitions, view SQL, and column profiles that were explicitly run during the current session. It does not contain table rows.
+For a handoff, choose **Shareable dictionary** in Overview, tick the tables or views the recipient needs, then choose **Save HTML**. Nothing is selected by default. Open the downloaded `dictionary.html` in any browser, even offline. The HTML lists only their qualified names and each column’s name, type and nullability. It omits the database filename, row counts, defaults, view definitions, profiles and row values, including from the HTML source. The export gives the type without its embedded details (for example, an ENUM without its list of values). Check the names you selected: a table or column name can itself be sensitive.
 
-Completed profiles may include common values, so review the report before sharing it.
+[Choose tables and views](assets/dictionary-selection-en.png) · [See the saved dictionary](assets/dictionary-report-en.png)
+
+Keep the full dictionary for your own inspection. It includes database and file details, column defaults, view SQL and any profiles already run. It does not export rows, but a default, SQL expression or common-value list can reveal data.
 
 ### Structural comparison
 
 Use the comparison action in **Overview** to select the second file. Dropping a file onto the workspace replaces the primary database instead.
 
-The second database is opened in an isolated read-only DuckDB-Wasm runtime only long enough to read metadata. The comparison covers structure, not individual row values. If a later comparison fails, any results still on screen are labeled as the previous comparison.
+Structural comparison uses catalog metadata rather than comparing rows. If a later comparison fails, any structural results still on screen are labeled as the previous comparison.
+
+### Look up a record in two databases
+
+After selecting the second database, expand **Compare one record by key**. Choose a table with the same schema and name in both files (not a view), then a common scalar key column. The open database is the “before” side; the selected file is “after”. With the [sample](test-data/browser-kitty-sample.duckdb) and [after file](test-data/browser-kitty-sample-after.duckdb), choose the shared table `main.orders` and `order_id` = `1`. The status changed from `paid` to `shipped`, and the subtotal from `24.35` to `20.00`.
+
+Enter the key as DuckDB displays it as text; case, spaces and an empty string matter. To look up SQL NULL, select the NULL option instead. Only a key that matches exactly one record on each side yields a field comparison. The result lists changed columns, not every field. Long values are compared in full; very long ones appear as excerpts. No match is not a row full of NULLs; more than one match is not a reason to pick the first. This lookup does not find all changes between the files or modify either database. [See the result for order 1](assets/record-lookup-en.png).
 
 ## Release runtime provenance
 
@@ -170,9 +178,9 @@ Build-time downloads from npm and the Builder GitHub Release are development/rel
 - The app is read-only and does not edit DuckDB files.
 - Viewer CSV / JSON export is limited to the currently displayed page.
 - SELECT-style SQL display/export is capped at 1,000 rows.
-- Database comparison is structural and does not identify row-level inserts, updates, or deletes.
+- The record lookup checks one key at a time. There is no whole-database row diff.
 - Column profiling is on demand and does not automatically analyze every column.
-- Data dictionary reports can include common values from profiles that were explicitly run.
+- Only the full dictionary includes completed column profiles and their common values.
 - Databases that depend on incompatible DuckDB versions or optional extensions may not open in the browser build.
 - Large databases, expensive views, searches, profiles, or comparisons can consume substantial memory/CPU.
 - When you open the downloaded HTML directly (`file://`), some browsers cannot pass a local database file to the worker. On a file-read error (`NotReadableError`), the app can retry with a read-only in-memory copy of a file up to 32 MiB. Larger files are not copied: use Chrome/Edge or open the app via HTTPS and select the file again. **32 MiB is not a general database size limit.**

@@ -686,8 +686,10 @@ test('two rapid file choices only register and open the latest database', async 
   const state = {requestToken:0,profileToken:0,sqlRequestToken:0,compareToken:0,searchTimer:null,profileCache:new Map()};
   const dialog = () => ({close(){}});
   const el = {profileDialog:dialog(),detailDialog:dialog(),filterDialog:dialog(),fileName:{},fileMeta:{},headerFile:null};
-  let count = 0;
+  let count = 0, dictionaryResets = 0;
+  const sharedDialog = {open:true,close(){this.open=false}};
   const ctx = vm.createContext({
+    $:id=>{assert.equal(id,'shareDictionaryDialog');return sharedDialog},resetSharedDictionary(){dictionaryResets++},
     state,el,Promise,Date,Map,clearTimeout(){},t:key=>key,formatBytes:()=>'',showWorkspace(){},
     renderFullState(){},toast:message=>actions.push(['toast',message]),console:{error(e){throw e}},
     disposeDatabase:async()=>{actions.push(['dispose']);state.db=null;state.conn=null},
@@ -714,4 +716,5 @@ test('two rapid file choices only register and open the latest database', async 
   assert.deepEqual(actions.filter(a=>a[0]==='open').map(a=>a[1]),[2]);
   assert.equal(state.conn.id,2);
   assert.equal(state.file.name,'b.duckdb');
+  assert.equal(sharedDialog.open,false);assert.equal(dictionaryResets,2,'Every new file selection drops the previous share selection');
 });

@@ -1,6 +1,6 @@
 # DuckDB Explorer release checklist
 
-Use this checklist before merging the v1.1.1 release candidate. Complete the publication checks after the verified build runs on `main`.
+Use this checklist before merging the v1.2.0 release candidate. Complete the publication checks after the verified build runs on `main`.
 
 ## Build and repository
 
@@ -12,7 +12,7 @@ Use this checklist before merging the v1.1.1 release candidate. Complete the pub
 - [ ] `dist/index.html`, `dist/index.self-extract.html`, `dist/dependency-manifest.json`, `dist/build-size-report.json`, `dist/self-extract-manifest.json`, `dist/duckdb-wasm-build-manifest.json`, `dist/duckdb-wasm-verification.json`, and `dist/.nojekyll` are generated.
 - [ ] `dist/dependency-manifest.json` contains `duckdbWasmOverride` for Builder v0.1.2 / `explorer-minimal` and browser smoke test `passed`.
 - [ ] Historical `prepare-v*.bat`, `scripts/prepare-v*.ps1`, `scripts/check-v*.ps1`, generated verification packs, `.cache`, `__pycache__`, and `*.pyc` are not included in the release repository/ZIP.
-- [ ] `assets/screenshot.png` (Japanese), `assets/screenshot-en.png`, `assets/screenshot-mobile.png` and `assets/start-desktop.png` were captured from the current app; duplicate `screenshot-ja.png` is not kept.
+- [ ] `assets/screenshot.png` (Japanese), `assets/screenshot-en.png`, `assets/screenshot-mobile.png` and `assets/start-desktop.png` were captured from the current app; duplicate `screenshot-ja.png` is not kept. The linked record comparison, dictionary selection and downloaded dictionary screenshots in both READMEs also match the current UI.
 
 ## DECIMAL values
 
@@ -95,6 +95,12 @@ Use `analytics.profile_cases`.
 - [ ] Japanese / English switching and Print work in the generated report.
 - [ ] The report works offline and its CSP uses `connect-src 'none'`.
 
+### Shareable dictionary
+
+- [ ] Select just `main.orders` from the sample. Save and reopen the HTML offline: check the qualified name and column names, types and nullability. Inspect the raw source as well: it must contain no input filename, unselected object names, defaults, view SQL, row counts, profiles, common values or row data.
+- [ ] Use a synthetic table with a named ENUM and a nested type. The shareable type label must not include ENUM values or nested field names. Try a view as well as a table. Verify that omitting all objects does not produce a report. Cancel, change the input database and try again; prior selections or asynchronous results must not leak into the new export.
+- [ ] The full report still contains its own file metadata and explicitly completed profiles, whether it is generated before or after a shareable export.
+
 ## Database comparison
 
 Compare the primary fixture with `test-data/browser-kitty-sample-after.duckdb`.
@@ -109,6 +115,13 @@ Compare the primary fixture with `test-data/browser-kitty-sample-after.duckdb`.
 - [ ] After a successful comparison, pick an invalid comparison file. The failure should not relabel the previous result as a new one. At 320px and short landscape heights, scroll the file pair and all differences without losing access to the controls.
 - [ ] The primary database remains usable after comparison.
 - [ ] Opening another primary database clears the previous comparison state.
+
+### Single-record lookup
+
+- [ ] Use the two repository fixtures, choose `main.orders` on each side and look up `order_id` = `1`. Check `status` (`paid` → `shipped`) and `subtotal` (`24.35` → `20.00`). The result must not include unrelated orders.
+- [ ] Key `251` is present only in the after file. Key `999` is absent from both. Use `status` = `paid` for a non-unique key. None may be treated as two unique records.
+- [ ] With synthetic records, distinguish SQL NULL, an empty string and a missing column. Repeat lookup with different files/keys; stale values from the last comparison must not be presented as the new result.
+- [ ] Repeat in English/Japanese, on desktop and at 320px, with the network disconnected. Confirm the keyboard can operate both forms; cancel the file picker and check that the original database remains usable.
 
 ## Fully local processing and CSP
 
@@ -134,8 +147,8 @@ Compare the primary fixture with `test-data/browser-kitty-sample-after.duckdb`.
 - [ ] GitHub Actions build uses `scripts/prepare-release.ps1`, not an upstream/npm-only DuckDB-Wasm release build.
 - [ ] GitHub Pages workflow builds successfully from a clean checkout and uses the pinned Builder Release runtime.
 - [ ] Published page loads and does not introduce runtime CDN/network dependencies.
-- [ ] Before merging, `app.config.json` specifies `1.1.1` and `CHANGELOG.md` has a nonempty `1.1.1` section. Check that the target version is unpublished.
-- [ ] After merging, Pages serves both HTML files from the same verified build. Compare the public HTML checksums to the downloaded Release assets, not just the version number. Check that publication passed, tag `v1.1.1` points to the exact merge commit (compare to the merged PR SHA) and the GitHub Release uses the matching changelog notes. If the publish job alone failed, re-run failed jobs without rebuilding.
+- [ ] Before merging, `app.config.json` specifies `1.2.0` and `CHANGELOG.md` has a nonempty `1.2.0` section. Check that the target version is unpublished.
+- [ ] After merging, Pages serves both HTML files from the same verified build. Compare the public HTML checksums to the downloaded Release assets, not just the version number. Check that publication passed, tag `v1.2.0` points to the exact merge commit (compare to the merged PR SHA) and the GitHub Release uses the matching changelog notes. If the publish job alone failed, re-run failed jobs without rebuilding.
 - [ ] A non-bump merge or manual run must not replace an already released version with newly timestamped HTML. For a partial publication, rerun only the failed jobs on the original run while its artifact is available.
-- [ ] The release assets are `DuckDB-Explorer-v1.1.1.html`, `DuckDB-Explorer-v1.1.1-self-extract.html` and `SHA256SUMS.txt`. Both downloaded HTML files match their SHA-256 entries.
+- [ ] The release assets are `DuckDB-Explorer-v1.2.0.html`, `DuckDB-Explorer-v1.2.0-self-extract.html` and `SHA256SUMS.txt`. Both downloaded HTML files match their SHA-256 entries.
 - [ ] Run the local release-publish regression with Bash: `bash tests/release-publish.sh`. It covers a retry of an interrupted draft for the same commit, an already published release, mismatched targets, missing published files and checksum failure.

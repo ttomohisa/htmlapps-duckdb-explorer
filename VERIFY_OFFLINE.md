@@ -30,6 +30,12 @@ For a source checkout, run `build-standalone.bat` on Windows while online. This 
 20. On phones, confirm that the header title fits with both language and Help controls, the footer and local-processing indicator are hidden, there is no horizontal page scroll and bottom navigation does not cover the content. Cancel the file picker: the open database should stay in place. Reload: the database should close and the selected language should remain if storage is available.
 21. Confirm DevTools Network has no HTTP, HTTPS, WebSocket, analytics, CDN, or DuckDB WASM fetch caused by app operation.
 
+## Reports and record checks offline
+
+- With the sample open, generate a full dictionary after profiling `analytics.profile_cases.category`. Check that its common values are present. Now export **only** `main.orders` using the shareable dictionary. Open its HTML offline and inspect its source. The order column names, types and nullability must be present; the input filename, `analytics.profile_cases`, `alpha` / `beta` / `gamma`, defaults and view SQL must not be included.
+- Look up `main.orders.order_id` = `1` across the before and after fixtures. Expect `status` to change from `paid` to `shipped`. Try `251` (after only), `999` (neither side) and `status` = `paid` (multiple matches). These are different outcomes, not pairs of NULL records. Check that switching sources clears the previous lookup.
+- Repeat these checks from both downloaded HTML variants with external connections blocked.
+
 ## Local file-read fallback
 
 On a browser where the worker cannot read local file handles (observed in desktop WebKit under `file://`), open the bundled sample and then a small local DuckDB file. Check the table rows, run a read-only query and compare another small file. The app retries a `NotReadableError` from memory for files up to 32 MiB only. A larger file with the same error must report the limit without copying it. Test an invalid database separately: it must not be accepted as a valid file. Do not simulate an arbitrary parser error and treat that as a file-read failure.
@@ -43,7 +49,7 @@ On a browser where the worker cannot read local file handles (observed in deskto
 - Viewer CSV / JSON exports only the loaded page.
 - SELECT / WITH / VALUES SQL results are capped by the outer 1,001-row query and only 1,000 rows are retained.
 - SQL history stays memory-only and is capped at 20 entries.
-- Data dictionary generation reads metadata and cached profiles only.
+- The full dictionary reads metadata and cached profiles only. The shareable dictionary exports just the selected definitions, without profiles or table rows.
 
 ## CSP note
 
