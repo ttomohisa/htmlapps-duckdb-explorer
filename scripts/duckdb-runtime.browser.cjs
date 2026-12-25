@@ -173,7 +173,8 @@ async function checkSession(browser, variant, mobile) {
     await (await firstChooser).setFiles([]);
     assert.equal(await picker.isVisible(), true, 'Cancel keeps the database closed');
     await page.locator('#chooseSample').click();
-    await page.locator('#rowSearch').waitFor({timeout:15000});
+    // Cold compilation of the bundled WASM can take longer on shared CI runners.
+    await page.locator('#rowSearch').waitFor();
     assert.equal(await page.locator('#sampleSource').isVisible(), true, 'The selected sample is identified');
     assert.equal(await page.locator('#changeFileBtn').isVisible(), true);
     await checkExploration(page, mobile);
@@ -205,10 +206,52 @@ async function checkSession(browser, variant, mobile) {
     const report = await downloadText(page, '#saveSchemaReportBtn', /-data-dictionary\.html$/);
     assert.match(report,/reportData/);
     assert.match(report,/browser-kitty-sample/);
+    await page.locator('#openSharedDictionaryBtn').click();
+    const sharedSave=page.locator('#saveSharedDictionaryBtn');
+    assert.equal(await sharedSave.isDisabled(),true,'Shareable dictionary starts with no disclosure selected');
+    await page.locator('#shareChoices label').filter({hasText:'main.orders'}).locator('input').check();
+    const shared=await downloadText(page,'#saveSharedDictionaryBtn',/^dictionary\.html$/);
+    assert.match(shared,/main\.orders/);assert.match(shared,/subtotal/);assert.match(shared,/DECIMAL\(12,2\)/);
+    assert.doesNotMatch(shared,/main\.customers|browser-kitty-sample|reportData|CREATE VIEW|<script[ >]/i);
+    await page.locator('#shareDictionaryDialog').waitFor({state:'hidden'});
     await page.locator('#compareFileInput').setInputFiles(compareFile);
     await page.locator('#comparisonView .diff-stat-value').first().waitFor({state:'visible'});
     const diffCounts = await page.locator('#comparisonView .diff-stat-value').allTextContents();
     assert.ok(diffCounts.some(value=>Number(value.replace(/[^0-9]/g,''))>0),'Fixture comparison reports at least one difference');
+    await page.locator('#recordCompare > summary').click();
+    await page.locator('#recordTable').selectOption({label:'main.orders'});
+    await page.locator('#recordKey').selectOption({label:'order_id'});
+    await page.locator('#recordValue').fill('1');
+    await page.locator('#recordValue').press('Enter');
+    const changed=page.locator('#recordResult .record-change');
+    await changed.first().waitFor({state:'visible'});
+    assert.deepEqual(await changed.locator('th').allTextContents(),['status','subtotal','tax','total','note','metadata','source']);
+    const amount=changed.filter({has:page.locator('th',{hasText:'subtotal'})});
+    assert.match(await amount.locator('td').nth(0).innerText(),/24\.35/);
+    assert.match(await amount.locator('td').nth(1).innerText(),/20\.00/);
+    await page.locator('#recordValue').fill('no such key');
+    assert.equal(await changed.count(),0,'Editing the key immediately clears old values');
+    await page.locator('#recordRun').click();
+    await page.locator('#recordResult .record-message').waitFor({state:'visible'});
+    assert.equal(await changed.count(),0,'No match must not materialize any record values');
+    await page.locator('#recordCompare > summary').click();
+    if(mobile){
+      await page.setViewportSize({width:320,height:568});
+      await page.locator('#compareAgainBtn').click({trial:true}); // A decorative vertical arrow must not intercept taps.
+      const pane=page.locator('#comparisonView');
+      await pane.focus();
+      await page.keyboard.press('End');
+      await page.waitForFunction(()=>document.getElementById('comparisonView').scrollTop>0);
+      const row=pane.locator('.diff-row').first();
+      await row.scrollIntoViewIfNeeded();
+      const reachable=await row.evaluate(n=>{
+        const r=n.getBoundingClientRect(),p=n.closest('#comparisonView'),b=p.getBoundingClientRect();
+        return p.clientHeight>200&&r.top>=b.top-1&&r.bottom<=b.bottom+1&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      });
+      assert.ok(reachable,'At 320px, a full difference row is visible and hit-testable above the bottom navigation');
+      await pane.focus();await page.keyboard.press('Home');await page.waitForFunction(()=>document.getElementById('comparisonView').scrollTop===0);
+      await page.setViewportSize({width:390,height:844});
+    }
     // A local file dragged from the OS is available through DataTransfer.files.
     const dropFile = await page.evaluateHandle(() => {
       const input = document.createElement('input');

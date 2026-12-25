@@ -3,9 +3,9 @@
   "name": "DuckDB Explorer",
   "nameJa": "DuckDB Explorer",
   "slug": "duckdb-explorer",
-  "version": "1.1.0",
-  "description": "Open DuckDB database files locally, inspect structure and column statistics, run guarded read-only SQL, export a data dictionary, and compare database structure in a single-HTML app.",
-  "descriptionJa": "DuckDBデータベースファイルを端末内で開き、概要確認、閲覧、列分析、読み取り専用SQL、データ辞書HTML、構造比較を単一HTMLで行います。",
+  "version": "1.2.0",
+  "description": "Open local DuckDB files, browse tables and run read-only SQL. Compare two schemas or look up one record by key, and save a dictionary of the tables you choose.",
+  "descriptionJa": "手元のDuckDBファイルを開いてテーブルを閲覧し、読み取り専用のSQLを実行できます。2つのDBの構造や同じキーの1件を見比べたり、選んだテーブルのデータ辞書を保存したりできます。",
   "defaultLanguage": "auto",
   "repository": {
     "owner": "ttomohisa",

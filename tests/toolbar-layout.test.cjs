@@ -48,8 +48,9 @@ test('large page counts wrap without shrinking pager hit targets or crossing exp
   assert.equal(declarations('.page-label')['max-width'], '100%');
 });
 
-test('the visible release badge matches the semantic version in app config', () => {
-  const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.config.json'), 'utf8'));
-  assert.match(config.version, /^\d+\.\d+\.\d+$/);
-  assert.ok(source.includes(`class="version-badge">v${config.version}</span>`));
+test('the header is reserved for the app name and controls, not version data', () => {
+  const header = source.match(/<header\b[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /version-badge|>\s*v\d+\.\d+/);
+  assert.match(header, /<h1 class="brand-name"><span>DuckDB Explorer<\/span><\/h1>/);
+  assert.match(source, /id="footerVersion"/);
 });

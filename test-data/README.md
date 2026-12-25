@@ -160,7 +160,15 @@ SELECT 1; SELECT 2;
 - nullability/default/type changes in several columns
 - different table sizes for estimated-row regression checks
 
-Use the fixture to verify schema, relation and column changes.
+Use the fixtures to verify schema, relation and column changes. For the single-record lookup, open the base fixture first and choose the after fixture from Overview:
+
+| Table | Key | Expected result |
+| --- | --- | --- |
+| `main.orders` | `order_id` = `1` | `status`: `paid` → `shipped`; `subtotal`: `24.35` → `20.00`; `note` is absent from the after file. |
+| `main.orders` | `order_id` = `251` | No match in the base file, one in the after file. |
+| `main.orders` | `order_id` = `999` | Neither file has this order. |
+| `main.orders` | `status` = `paid` | Multiple matches in each file; no arbitrary pair is compared. |
+
 
 ## DECIMAL display/export regression
 

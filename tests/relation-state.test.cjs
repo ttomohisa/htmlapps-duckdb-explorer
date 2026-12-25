@@ -319,7 +319,7 @@ test('relation reselection recovers a failed page through metadata and row reloa
 });
 
 // Current-use help copy is checked on every generated variant by the same CI path.
-const help = source.match(/<dialog id="helpDialog" data-bk-panel="help">([\s\S]*?)<\/dialog>/)[1];
+const help = source.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)[1];
 const translations = vm.runInNewContext('(' + source.match(/const I18N=(\{[\s\S]*?\n  \});/)[1] + ')');
 
 test('help describes current use without version-scoped release notes', () => {
@@ -348,9 +348,13 @@ test('help keeps bilingual instructions and factual limitations', () => {
   assert.match(translations.en.helpNote3, /may not open/);
 });
 
-test('application version remains visible outside the help dialog', () => {
-  const { version } = require('../app.config.json');
-  assert.ok(source.includes(`class="version-badge">v${version}</span>`));
+test('Help and desktop footer report the real embedded build', () => {
+  assert.match(help, /class="build-details"/);
+  assert.match(help, /id="buildVersion"/);
+  assert.match(help, /id="builtAt"/);
+  assert.ok(source.includes("'v' + BUILD_MANIFEST.app.version"));
+  assert.ok(source.includes("$('footerVersion').textContent = $('buildVersion').textContent = buildVersion"));
+  assert.ok(source.includes("buildTime.dateTime = BUILD_MANIFEST.generatedAtUtc"));
 });
 
 const pagerIds = ['firstPage', 'prevPage', 'nextPage', 'lastPage'];
@@ -682,8 +686,10 @@ test('two rapid file choices only register and open the latest database', async 
   const state = {requestToken:0,profileToken:0,sqlRequestToken:0,compareToken:0,searchTimer:null,profileCache:new Map()};
   const dialog = () => ({close(){}});
   const el = {profileDialog:dialog(),detailDialog:dialog(),filterDialog:dialog(),fileName:{},fileMeta:{},headerFile:null};
-  let count = 0;
+  let count = 0, dictionaryResets = 0;
+  const sharedDialog = {open:true,close(){this.open=false}};
   const ctx = vm.createContext({
+    $:id=>{assert.equal(id,'shareDictionaryDialog');return sharedDialog},resetSharedDictionary(){dictionaryResets++},
     state,el,Promise,Date,Map,clearTimeout(){},t:key=>key,formatBytes:()=>'',showWorkspace(){},
     renderFullState(){},toast:message=>actions.push(['toast',message]),console:{error(e){throw e}},
     disposeDatabase:async()=>{actions.push(['dispose']);state.db=null;state.conn=null},
@@ -700,7 +706,7 @@ test('two rapid file choices only register and open the latest database', async 
     hardenDuckDBSession:async()=>{},loadObjects:async()=>actions.push(['objects',state.conn.id])
   });
   assert.match(source,/let openFileGeneration=0,openFileQueue=Promise.resolve\(\)/);
-  vm.runInContext('let openFileGeneration=0,openFileQueue=Promise.resolve();\n'+actual('openFile'),ctx);
+  vm.runInContext('let openFileGeneration=0,openFileQueue=Promise.resolve();\n'+actual('openLocalDatabase')+'\n'+actual('openFile'),ctx);
   const a=ctx.openFile({name:'a.duckdb',size:1});
   await initializing.promise;
   const b=ctx.openFile({name:'b.duckdb',size:2});
@@ -710,4 +716,5 @@ test('two rapid file choices only register and open the latest database', async 
   assert.deepEqual(actions.filter(a=>a[0]==='open').map(a=>a[1]),[2]);
   assert.equal(state.conn.id,2);
   assert.equal(state.file.name,'b.duckdb');
+  assert.equal(sharedDialog.open,false);assert.equal(dictionaryResets,2,'Every new file selection drops the previous share selection');
 });

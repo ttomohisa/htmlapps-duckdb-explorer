@@ -13,17 +13,29 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 20
     outputs:
-      pages-ready: ${{ steps.pages-status.outputs.ready }}
+      deploy: ${{ steps.guard.outputs.deploy }}
+      bumped: ${{ steps.version.outputs.bumped }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release version against the previous main commit
+        if: github.event_name == 'push'
+        id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: python scripts/publish-release.py plan
 
       - name: Build and verify pinned release runtime
         shell: pwsh
@@ -34,6 +46,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_BUMP: ${{ steps.version.outputs.bumped }}
         run: |
           gh api "repos/$env:GITHUB_REPOSITORY/pages" --silent 2>$null
 
@@ -42,6 +55,8 @@ jobs:
             Write-Host "GitHub Pages is enabled. The deployment will continue."
             exit 0
           }
+
+          if ($env:VERSION_BUMP -eq "true") { throw "Version bump requires GitHub Pages enabled as a GitHub Actions deployment. No release published." }
 
           "ready=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
@@ -60,12 +75,20 @@ jobs:
           Write-Warning "GitHub Pages is not enabled. Deployment is skipped; see the workflow summary for setup steps."
           exit 0
 
-      - name: Configure GitHub Pages
+      - name: Protect existing published files on a repeated build
+        id: guard
         if: steps.pages-status.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_BUMP: ${{ steps.version.outputs.bumped }}
+        run: python scripts/publish-release.py guard
+
+      - name: Configure GitHub Pages
+        if: steps.guard.outputs.deploy == 'true'
         uses: actions/configure-pages@v6
 
       - name: Upload GitHub Pages artifact
-        if: steps.pages-status.outputs.ready == 'true'
+        if: steps.guard.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -87,8 +110,10 @@ jobs:
           retention-days: 14
 
   deploy:
-    if: needs.build.outputs.pages-ready == 'true'
+    if: needs.build.outputs.deploy == 'true'
     needs: build
+    outputs:
+      page-url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -98,3 +123,13 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  release:
+    needs: [build, deploy]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.bumped == 'true' && needs.deploy.result == 'success'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-on-main.yml
+    with:
+      page-url: ${{ needs.deploy.outputs.page-url }}
+      before-sha: ${{ github.event.before }}

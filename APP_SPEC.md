@@ -2,7 +2,7 @@
 
 ## Version
 
-v1.1.0
+v1.2.0
 
 ## Goal
 
@@ -18,6 +18,7 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
 - optional bundled sample database that opens directly to `main.orders` and works offline in both standalone variants
 - verified `explorer-minimal` DuckDB-Wasm runtime embedded at release build time
 - browser API, EH Worker, and WASM are downloaded together from the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 GitHub Release artifact and verified before embedding
+- On `file://`, a worker file-handle `NotReadableError` can retry from a read-only memory buffer for files ≤32 MiB, including a comparison file. Never buffer larger files, ordinary invalid databases, or unrelated errors as a fallback. The normal handle path has no 32 MiB cutoff.
 - database opened read-only
 - lightweight database overview before relation selection
 - schema grouping
@@ -57,6 +58,7 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
   - only column profiles already computed in the current session
   - no table row export
   - Japanese / English switch and print CSS
+- separate shareable dictionary HTML: include only the qualified names of the selected tables/views and the name, data type and nullability of each of their columns
 - guarded read-only SQL workspace
   - one statement at a time
   - SELECT / WITH / VALUES / SHOW / DESCRIBE / DESC / EXPLAIN
@@ -70,6 +72,7 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
   - column added/removed/position/type/nullability/default changes
   - estimated table row-count changes from catalog metadata
   - no exhaustive row-data diff
+- read-only keyed lookup across two local files for a single record: distinguish missing and non-unique matches from two unique records; show field changes for a unique pair
 - file size/name display
 - Japanese / English UI
 - desktop table layout
@@ -96,14 +99,14 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
 - `blob:` is used for the embedded Worker and embedded script loading. DuckDB WASM bytes are transferred into the Worker and are not fetched through a Blob URL.
 - No analytics or telemetry.
 - No database contents, search text, filters, SQL text/history, or query results are persisted in localStorage.
-- Only the UI language preference is persisted.
+- Only the UI language preference is persisted. If the browser blocks storage, opening a database and switching languages still work; the choice is not guaranteed to survive a reload.
 - Release builds fetch the pinned `htmlapps-duckdb-wasm-builder` v0.1.2 `explorer-minimal` Release archive during the build step.
 - The Release archive SHA-256 is pinned in `duckdb-wasm-runtime.lock.json`. After extraction, `manifest.json`, `verification.json`, browser-smoke status, profile/API compatibility, manifest hash, and the API / Worker / WASM SHA-256 values are rechecked.
 - This build-time download does not change the runtime privacy contract: the generated app still uses `connect-src 'none'` and performs no runtime external network access.
 
 ## Main flow
 
-1. Startup shows a file chooser with no database open and a short guide to Data, Columns, SQL, and Overview. Selecting or dropping a local file opens its overview. Choosing the sample explicitly opens `main.orders`. The DuckDB worker starts only after a source is selected.
+1. Startup shows a file chooser with no database open and a short description of what can be inspected; the full instructions are in Help. Selecting or dropping a local file opens its overview. Choosing the sample explicitly opens `main.orders`. The DuckDB worker starts only after a source is selected.
 2. The embedded DuckDB-Wasm runtime starts.
 3. The file is registered and opened read-only.
 4. Catalog metadata is read from `duckdb_tables()` / `duckdb_views()` and a lightweight database overview is shown.
@@ -116,9 +119,9 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
 11. User can open SQL from the global navigation and run one guarded read-only statement.
 12. SELECT-style SQL results are capped at 1,000 displayed rows; Explain output and metadata statements are shown directly.
 13. SQL history remains in memory only until another database file is opened.
-14. From Overview, the user can save a standalone data dictionary HTML report.
-15. Report generation reads metadata only and reuses column profiles already present in memory; it does not automatically profile all columns or export table rows.
-16. From Overview, the user can select a second DuckDB file for structural metadata comparison; the comparison runtime is read-only and released after metadata collection.
+14. From Overview, the user can save a full data dictionary or select relations for a shareable HTML dictionary.
+15. Full report generation reads metadata only and reuses column profiles already present in memory; it does not automatically profile all columns or export table rows.
+16. Dropping a file into the workspace replaces the primary database; while a dialog is open the app ignores file drops. From Overview, use the comparison action to select a second DuckDB file for structural metadata comparison. A separate, explicit record lookup compares values for one key, without computing a diff over every record.
 17. The pinned Builder Release runtime is a build-time concern and is not exposed as an end-user setting.
 
 ## Search and filtering rules
@@ -180,7 +183,7 @@ JSON:
 
 Viewer exports include the source database name, schema, relation, and page number. SQL exports use the source database name plus `sql-result` and contain only the displayed SQL result (maximum 1,000 rows).
 
-Schema report HTML:
+Full schema report HTML:
 
 - contains file/DB summary, object metadata, column metadata, and view definitions
 - reuses only column profiles already computed in this session
@@ -189,6 +192,8 @@ Schema report HTML:
 - may include common values from completed column profiles
 - contains no external runtime dependencies and uses its own `connect-src 'none'` CSP
 - supports Japanese / English switching and printing
+
+Shareable dictionary HTML uses a separate, allowlisted data model. Export only the selected schema-qualified relation names and their column names, SQL type labels and nullability. If a literal dot would obscure a schema/name boundary, quote the relevant name components in the chooser and report. Start with no selection and disable saving until at least one object is selected. Type labels omit ENUM members and nested STRUCT/MAP/UNION definitions, and unknown type names are not exported verbatim. The downloaded dictionary.html is static and needs no network connection. Exclude source filenames, unselected relations, row estimates, defaults, view SQL, profile results, common values and row data from both the visible output and its source. It is not an anonymizer: names themselves can disclose information.
 
 ## Pinned DuckDB-Wasm release build path
 
@@ -294,22 +299,29 @@ Included differences:
 Outside the scope of structural comparison:
 
 - full row-by-row comparison
-- primary-key aware record diff
+- automatic discovery of all added, removed or updated records
 - value-level change export
 - automatic writes or migrations
 
-The secondary database is opened in a separate DuckDB-Wasm runtime using `DuckDBAccessMode.READ_ONLY`, local-only settings are applied, metadata is read, and the temporary runtime is terminated. Comparison state is memory-only.
+Structural comparison reads the secondary database’s metadata in a separate DuckDB-Wasm runtime using `DuckDBAccessMode.READ_ONLY` and local-only settings, then closes that runtime. A keyed lookup opens a temporary read-only secondary connection for its query. Comparison state is memory-only. At narrow or short viewport sizes, the file pair and comparison differences scroll together so the body is not reduced to a few lines. If the latest attempt fails after an earlier success, the retained result is labeled as the previous comparison, with the failure shown separately.
+
+### Single-record lookup
+
+After a successful structural comparison, the user can explicitly open a key lookup for a base table having the same schema and name in both databases. Views and tables present on only one side are not selectable. Select a common scalar key column (not necessarily a declared primary key) and enter one exact value in DuckDB’s text representation, or choose SQL NULL separately. Case and whitespace are significant; an empty string is not NULL.
+
+The open file is the before side; the comparison file is the after side. A lookup returns zero, one or at least two matches per side. Show field differences only for a unique pair; do not pick one of several rows or substitute a NULL row for a missing record. Distinguish an absent column, SQL NULL and an empty string. The lookup compares complete values; display long strings as excerpts, with the first changed portion when available. Values longer than 180 UTF-16 code units and no longer than 32,768 can be expanded; above that, the comparison view shows excerpts only. This is a read-only lookup, not an exhaustive data diff or an export; DuckDB may need to scan the selected table for a key.
 
 ## Brand icon consistency
 
-- The original Browser Kitty header displays the brand mark, app name and gray version badge at desktop and phone widths. In the file chooser, a shield and “Fully local processing” / “完全ローカル処理” appear beside the heading and can wrap on narrow screens.
+- Keep the original DuckDB Explorer header surface, divider, title color and database icon. Both languages use the same title size and font. The header contains no version badge. The language and Help controls remain visible at 320 CSS pixels.
+- On desktop the file chooser retains the local-processing shield beside its heading; on phones the shield and app footer are hidden. The file picker and sample button remain available on both. Short, touch-first landscape screens (up to 1000 × 500 CSS pixels) also omit the shield, footer and desktop drop hint without changing the wider workspace layout.
 - Brand backgrounds use #16624f with corner radii equal to exactly 25% of each background axis. Preserve foreground artwork, placement, and existing canvas padding across SVG assets, app headers, and embedded favicons.
 
 ## Dialog layout acceptance
 
 - Help, filters, details and profiles fit the dynamic viewport. Dialog bodies scroll independently while the background document is locked.
 - Long column titles wrap within a bounded, scrollable heading; the close control keeps its size and remains visible.
-- Native Escape, backdrop dismissal and focus restoration remain unchanged.
+- Close Help with its ×, Escape or a click on the backdrop. Clicking inside or dragging from the dialog onto the backdrop must not dismiss it. On dismissal, keyboard focus returns to the opener. The last section of Help lists the app version, MIT license and actual build time in UTC (not the date the user opened the file).
 
 - At desktop widths the data workspace stays centered with 24px minimum side margins and a maximum width of 1180px. Its height follows the available space between the header and footer. Short windows can scroll the document. On phones, the open database uses the available space above the bottom navigation. The active source and a labeled file picker are visible at both sizes. The catalog shows the read-only status. The first Help heading has no additional top margin beyond the dialog-body padding.
 - Exported schema-report footers are not application page footers and remain unchanged.

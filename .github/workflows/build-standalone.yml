@@ -29,6 +29,7 @@ on:
       - "build-standalone.bat"
       - ".github/workflows/build-standalone.yml"
       - ".github/workflows/release-on-main.yml"
+      - ".github/workflows/deploy-pages.yml"
 
 permissions:
   contents: read
