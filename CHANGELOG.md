@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 - 2026-12-25
+
+- Keep the dependency lock byte-for-byte unchanged when the verified values have not changed. This lets About link to the exact source commit on Windows and in GitHub Actions.
+- Check the source revision in the built HTML before a main deployment.
+
 ## 1.2.1 - 2026-12-25
 
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.

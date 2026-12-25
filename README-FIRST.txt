@@ -1,9 +1,9 @@
-DuckDB Explorer v1.2.1
+DuckDB Explorer v1.2.2
 ======================
 
 Open a release download
 
-Open DuckDB-Explorer-v1.2.1.html or DuckDB-Explorer-v1.2.1-self-extract.html
+Open DuckDB-Explorer-v1.2.2.html or DuckDB-Explorer-v1.2.2-self-extract.html
 in Chrome or Edge. Both files work offline. Choose a local .duckdb or .db
 file to see its overview, or choose Open sample database to explore main.orders.
 For instructions and app information, select ? in the header. The version,

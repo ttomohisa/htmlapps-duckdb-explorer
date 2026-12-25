@@ -134,5 +134,15 @@ $lock = [ordered]@{
   schemaVersion = 1
   dependencies = $newEntries
 }
+# Windows PowerShell and pwsh serialize indentation differently. Preserve
+# the original bytes after verification if all lock values are identical.
+if (Test-Path -LiteralPath $LockPath) {
+  $before = ConvertTo-Json -InputObject $existingLock -Depth 20 -Compress
+  $after = ConvertTo-Json -InputObject $lock -Depth 20 -Compress
+  if ([string]::Equals($before, $after, [StringComparison]::Ordinal)) {
+    Write-Host "[Dependency Lock] Verified $LockPath (unchanged)" -ForegroundColor Green
+    return
+  }
+}
 Write-DependencyJson $LockPath $lock 20
 Write-Host "[Dependency Lock] Updated $LockPath" -ForegroundColor Green

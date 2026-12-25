@@ -254,6 +254,11 @@ if ($RequireBuiltOutput) {
   }
 
   $builtHtml = Get-Content -Raw -Encoding UTF8 (Join-Path $distRoot "index.html")
+  if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_REF -eq 'refs/heads/main') {
+    if ($env:GITHUB_SHA -notmatch '^[0-9a-f]{40}$' -or !$builtHtml.Contains('data-revision="' + $env:GITHUB_SHA + '"')) {
+      throw 'About must identify the exact main commit. Check for modified build inputs before deploying.'
+    }
+  }
   if (-not $builtHtml.Contains(('"version":"{0}"' -f $version))) { throw "dist/index.html does not contain app version $version." }
   if (-not $builtHtml.Contains("const buildVersion = 'v' + BUILD_MANIFEST.app.version;")) { throw "dist/index.html must use the verified manifest version in app info." }
   if ($builtHtml -notmatch $cspNonePattern) { throw "dist/index.html must keep connect-src none." }
