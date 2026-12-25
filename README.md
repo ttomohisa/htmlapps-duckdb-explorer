@@ -221,3 +221,7 @@ Licensed under the [MIT License](LICENSE).
 ### Relation-state regression tests
 
 Run `node --test` from the repository root with Node.js 18 or later. The release build checks the template, both generated HTML variants and the tracked `duckdb-explorer.html` copy. The PR browser tests also open real DuckDB fixtures in Chromium at desktop and phone widths and exercise search, exports, SQL, comparison and offline sample loading.
+
+## Version and licensing
+
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.

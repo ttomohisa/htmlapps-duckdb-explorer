@@ -323,7 +323,7 @@ const help = source.match(/<dialog id="helpDialog"[^>]*>([\s\S]*?)<\/dialog>/)[1
 const translations = vm.runInNewContext('(' + source.match(/const I18N=(\{[\s\S]*?\n  \});/)[1] + ')');
 
 test('help describes current use without version-scoped release notes', () => {
-  assert.doesNotMatch(help, /v\d+\.(?:\d+|x)|helpVersion/);
+  assert.doesNotMatch(help.split('<details data-bk-about')[0], /v\d+\.(?:\d+|x)|helpVersion/);
   for (const language of ['ja', 'en']) {
     const text = Object.entries(translations[language]).filter(([key]) => key.startsWith('help')).map(([, value]) => value).join('\n');
     assert.doesNotMatch(text, /v\d+\.(?:\d+|x)|このバージョン|This version|stable release|正式版/);

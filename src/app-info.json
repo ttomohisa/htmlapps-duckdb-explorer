@@ -1,0 +1,59 @@
+{
+  "license": "MIT License",
+  "licenseHeading": "MIT License",
+  "copyright": "Copyright (c) 2026 ttomohisa",
+  "repository": "",
+  "includeNotices": true,
+  "bundled": [
+    {
+      "name": "apache-arrow 17.0.0 / apache-arrow-LICENSE.txt",
+      "file": "licenses/bundled/apache-arrow-LICENSE.txt",
+      "sha256": "9c28eac0ec9f992323406782ff053069599e33c7dd093b938abb5dcf4d90f6a0"
+    },
+    {
+      "name": "apache-arrow 17.0.0 · NOTICE.txt / apache-arrow-NOTICE.txt",
+      "file": "licenses/bundled/apache-arrow-NOTICE.txt",
+      "sha256": "f1ac44dd3204d085bcc5667a6c5ee126175772a7a8b90f3aa91d1726b518d91c"
+    },
+    {
+      "name": "THIRD_PARTY_NOTICES.txt",
+      "file": "licenses/bundled/THIRD_PARTY_NOTICES.txt",
+      "sha256": "8a093a704fca74267a8922e429d7eff850aab93328c2e25dc7d7e81cf49264cd"
+    },
+    {
+      "name": "duckdb-LICENSE.txt / duckdb-wasm-LICENSE.txt",
+      "file": "licenses/bundled/duckdb-LICENSE.txt",
+      "sha256": "a457b2e4e0dafab867e52b8deeaac344681706c5020b91556f69d90dbc973894"
+    },
+    {
+      "name": "js-sha256-LICENSE.txt",
+      "file": "licenses/bundled/js-sha256-LICENSE.txt",
+      "sha256": "ab0be50e2e1a300174f99ba16aec01e423f1f5da1f004b3a4795296055420b90"
+    },
+    {
+      "name": "rapidjson-LICENSE.txt",
+      "file": "licenses/bundled/rapidjson-LICENSE.txt",
+      "sha256": "d8f5af79a8da6b91677be360deaab4e0a1b98768b1a911a190f53180e860e093"
+    },
+    {
+      "name": "wasm-feature-detect-LICENSE.txt",
+      "file": "licenses/bundled/wasm-feature-detect-LICENSE.txt",
+      "sha256": "b3e17cd48de9bfefe076d376cc136df378ebfceffbb48069205c0dd0231a0cae"
+    },
+    {
+      "name": "web-worker-LICENSE.txt",
+      "file": "licenses/bundled/web-worker-LICENSE.txt",
+      "sha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+    }
+  ],
+  "sources": [
+    {
+      "component": "@duckdb/duckdb-wasm 1.32.0",
+      "sha256": "13c29d80888b795cb493b281685d3d3e1738db2fad50d419e2884c6585789722"
+    },
+    {
+      "component": "apache-arrow 17.0.0",
+      "sha256": "3517f9ef256e9e5bf819f92652028545131660784c68818604e9025ec643b317"
+    }
+  ]
+}

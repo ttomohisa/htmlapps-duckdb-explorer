@@ -1,0 +1,2 @@
+This artifact is built from DuckDB-Wasm and its pinned submodules, including DuckDB, Apache Arrow and RapidJSON.
+See the licenses/ directory. The artifact is not relicensed by this builder.

@@ -325,3 +325,11 @@ The open file is the before side; the comparison file is the after side. A looku
 
 - At desktop widths the data workspace stays centered with 24px minimum side margins and a maximum width of 1180px. Its height follows the available space between the header and footer. Short windows can scroll the document. On phones, the open database uses the available space above the bottom navigation. The active source and a labeled file picker are visible at both sizes. The catalog shows the read-only status. The first Help heading has no additional top margin beyond the dialog-body padding.
 - Exported schema-report footers are not application page footers and remain unchanged.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.

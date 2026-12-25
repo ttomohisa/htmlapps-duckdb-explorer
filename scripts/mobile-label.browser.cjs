@@ -75,7 +75,7 @@ async function main() {
         await checkHeader(page,label);
         const picker=page.locator('#sourcePicker');
         const local=picker.locator('.local-badge');
-        assert.equal(await local.isVisible(),width>760,label+': desktop chooser alone carries the local-processing badge');
+        assert.equal(await local.isVisible(),width>820,label+': desktop chooser alone carries the local-processing badge');
         assert.equal((await local.textContent()).trim(),language==='ja'?'完全ローカル処理':'Fully local processing');
         assert.equal(await picker.isVisible(),true,label+': idle chooser is visible');
         assert.equal(await page.locator('#workspace').isVisible(),false);
@@ -95,7 +95,7 @@ async function main() {
         assert.ok(await open.isVisible(),label+': file picker remains available');
         assert.ok(await open.locator('span').evaluate(el=>el.getBoundingClientRect().width>24),label+': file action has a visible label');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': page width');
-        if (width>760) {
+        if (width>820) {
           const bounds=await page.locator('#workspace').boundingBox();
           assert.ok(bounds.x>=20 && bounds.x+bounds.width<=width-20,label+': workspace has side margins');
           assert.ok(bounds.width<=1180,label+': workspace width is bounded on wide displays');
@@ -113,9 +113,9 @@ async function main() {
         }
         const footer=page.locator('footer');
         assert.equal(await footer.count(),1,label+': shared informational footer is present');
-        assert.equal(await footer.isVisible(),width>760,label+': footer hidden on phone widths');
+        assert.equal(await footer.isVisible(),page.viewportSize().width > 820,label+': footer hidden on phone widths');
         assert.equal(await page.locator('#footerVersion').textContent(),'v'+version);
-        if(width>760)assert.match(await footer.innerText(),/MIT License[\s\S]*GitHub/);
+        if(width>820)assert.match(await footer.innerText(),/MIT License[\s\S]*GitHub/);
         if(width!==393) await page.screenshot({path:path.join(evidence,label+'.png')});
         await page.locator('#helpBtn').click();
         const body=page.locator('#helpDialog .dialog-body');
