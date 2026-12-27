@@ -2,7 +2,7 @@
 
 ## Version
 
-v1.2.2
+v1.2.3
 
 ## Goal
 
@@ -333,3 +333,7 @@ The open file is the before side; the comparison file is the after side. A looku
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
+
+## v1.2.3 — Interaction requirements
+
+The tables and views panel now has a name for assistive technology. Assistive technology can announce status messages.

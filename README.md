@@ -225,3 +225,7 @@ Run `node --test` from the repository root with Node.js 18 or later. The release
 ## Version and licensing
 
 In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.
+
+## v1.2.3
+
+The tables and views panel now has a name for assistive technology. Assistive technology can announce status messages.
