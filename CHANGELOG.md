@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3 - 2026-12-27
+
+- The tables and views panel now has a name for assistive technology. Assistive technology can announce status messages.
+
 ## 1.2.2 - 2026-12-25
 
 - Keep the dependency lock byte-for-byte unchanged when the verified values have not changed. This lets About link to the exact source commit on Windows and in GitHub Actions.

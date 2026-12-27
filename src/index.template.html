@@ -586,9 +586,9 @@
     <p id="fileHint"><span class="drop-file-hint" data-i18n="fileHint">.duckdb / .db ファイルはここにドロップできます。</span><span class="touch-file-hint" data-i18n="acceptedFiles">対応形式：.duckdb / .db</span></p>
   </section>
   <section class="workspace hidden mobile-overview" id="workspace">
-    <aside class="sidebar" id="sidebar">
+    <div role="group" class="sidebar" id="sidebar" aria-labelledby="catalogTitleGroupTitle">
       <div class="catalog-search" id="catalogSearch" hidden>
-        <div class="catalog-label"><label for="objectSearch" data-i18n="catalogTitle">テーブルとビュー</label><output id="catalogCount" for="objectSearch" aria-live="polite"></output></div>
+        <div class="catalog-label"><label for="objectSearch" data-i18n="catalogTitle" id="catalogTitleGroupTitle">テーブルとビュー</label><output id="catalogCount" for="objectSearch" aria-live="polite"></output></div>
         <div class="catalog-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" id="objectSearch" autocomplete="off" spellcheck="false" data-i18n-placeholder="catalogSearchHint" placeholder="テーブル名を検索"><kbd aria-hidden="true">/</kbd></div>
       </div>
       <div class="tree" id="tree"><div class="state"><div><div class="spinner"></div><div data-i18n="readingObjects">構造を確認しています…</div></div></div></div>
@@ -598,7 +598,7 @@
         <button class="relation" id="compareTreeButton" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-4-4m5 14H5l4 4"/></svg><span data-i18n="compareTitle">構造比較</span></button>
       </nav>
       <div class="catalog-foot"><span data-i18n="readOnly">読み取り専用</span><span id="fileMeta"></span></div>
-    </aside>
+    </div>
 
     <section class="content-card" id="contentCard">
       <div class="overview-view hidden" id="overviewView"></div>
@@ -642,7 +642,7 @@
   <button data-mobile="sql" type="button"><svg viewBox="0 0 24 24"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></svg><span data-i18n="sql">SQL</span></button>
 </nav>
 <footer data-bk-footer class="app-footer"><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">—</span><span aria-hidden="true">·</span><span><span data-bk-ja>アプリ本体</span><span data-bk-en>App license</span> MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-duckdb-explorer" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-atomic="true"></div>
 
 <dialog id="helpDialog" aria-labelledby="helpTitle" data-bk-panel="help">
   <div class="dialog-head"><h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2><button class="dialog-close" type="button" data-close-dialog data-i18n-aria="closeDialog" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg></button></div>
