@@ -125,6 +125,11 @@ async function checkExploration(page, mobile) {
     await rows.first().locator('mark').filter({hasText:'Manual review'}).waitFor({state:'visible'});
     assert.equal(await rows.first().locator('.record-head .record-field-name').textContent(), 'order_id');
   }
+  await search.fill('zzzzqq');
+  await status.filter({hasText:'0–0'}).waitFor({state:'visible'});
+  assert.match(await page.locator('#relationRows').innerText(), /No matching rows|該当するデータがありません/);
+  assert.equal(await rows.count(), 0);
+  assert.equal(await page.locator('#exportMenuButton').isDisabled(), true);
   await page.locator('#clearSearch').click();
   await status.filter({hasText:'1–100'}).waitFor({state:'visible'});
 
@@ -136,6 +141,60 @@ async function checkExploration(page, mobile) {
   assert.deepEqual(filtered.map(row => [row.order_id, row.ordered_at]), [
     ['5', '2025-01-01T23:00:00'], ['4', '2025-01-01T20:00:00'], ['3', '2025-01-01T17:00:00']
   ], 'The ranges include both numeric endpoints and the full ending calendar day');
+}
+
+async function checkNavigationNames(page, lang) {
+  assert.equal(await page.locator('html').getAttribute('lang'), lang);
+  assert.equal(await page.locator('#catalogNav').getAttribute('aria-label'), lang === 'ja' ? 'データベース' : 'Database');
+  assert.equal(await page.locator('#mobileNav').getAttribute('aria-label'), lang === 'ja' ? '表示' : 'Views');
+}
+
+async function checkSqlResults(page, mobile) {
+  const editor = page.locator('#sqlEditor'), result = page.locator('#sqlResult');
+  async function run(sql, action = '#runSqlBtn') {
+    await editor.fill(sql);
+    await page.locator(action).click();
+    await page.locator('#runSqlBtn:enabled').waitFor();
+    const error = result.locator('.sql-error');
+    if (await error.count()) assert.fail(sql + ' — ' + await error.innerText());
+  }
+  if (mobile) {
+    await run(await editor.inputValue());
+    const cards = result.locator('.sql-record-list .record-card');
+    assert.equal(await cards.count(), 100);
+    const toolbar = await result.locator('.sql-result-toolbar').boundingBox();
+    const first = await cards.first().boundingBox();
+    assert.ok(Math.abs(first.y - toolbar.y - toolbar.height) <= 1, 'Records start immediately below the SQL toolbar');
+    await result.locator('.sql-record-list').evaluate(list => { list.scrollTop = list.scrollHeight; });
+    const last = await cards.last().boundingBox(), nav = await page.locator('#mobileNav').boundingBox();
+    assert.ok(last.y < nav.y && last.y + last.height <= nav.y + 1,
+      'The end of the final SQL record scrolls into view above the phone navigation');
+  }
+  for (const table of ['orders', 'customers', 'order_items']) {
+    await run(`SELECT * FROM main.${table} WHERE 1=0`);
+    assert.match(await result.locator('.sql-empty').innerText(), /The result has 0 rows|結果は0行です/);
+    for (const id of ['#sqlExportCsv', '#sqlExportJson']) assert.equal(await page.locator(id).isDisabled(), true);
+  }
+  await run(`SELECT o.metadata, c.tags, i.attributes FROM main.orders o
+    JOIN main.customers c USING (customer_id) JOIN main.order_items i USING (order_id)
+    WHERE o.order_id = 5 AND i.line_no = 1`);
+  const text = await result.innerText();
+  for (const value of ['store', 'newsletter', 'green']) assert.ok(text.includes(value), value);
+  const rows = JSON.parse(await downloadText(page, '#sqlExportJson', /-sql-result\.json$/));
+  assert.deepEqual(rows, [{
+    metadata: {channel:'store', priority:1}, tags:['newsletter','beta'], attributes:{color:'green', size:'M'}
+  }]);
+  await run('SELECT 1 AS load, 2 AS delete ORDER BY delete');
+  assert.match(await result.innerText(), /load/);
+  await run('EXPLAIN SELECT 1', '#explainSqlBtn');
+  assert.match(await result.innerText(), /physical_plan/);
+  const history = await page.locator('#sqlHistorySelect').innerText();
+  for (const sql of ["SELECT install_extension('httpfs')", "SELECT * FROM read_csv('orders.csv')"]) {
+    await editor.fill(sql);
+    await page.locator('#runSqlBtn').click();
+    assert.match(await result.locator('.sql-error p').innerText(), /is unavailable|は利用できません/);
+    assert.equal(await page.locator('#sqlHistorySelect').innerText(), history, 'Blocked functions never reach query history');
+  }
 }
 
 async function checkSqlDates(page, mobile) {
@@ -190,6 +249,8 @@ async function checkSession(browser, variant, mobile) {
     else await page.locator('#dataPanel .data-table tbody tr').first().waitFor({state:'visible'});
     const sqlNav = mobile ? page.locator('#mobileNav [data-mobile="sql"]') : page.locator('#sqlTreeButton');
     await sqlNav.click();
+    await checkNavigationNames(page, mobile ? 'ja' : 'en');
+    await checkSqlResults(page, mobile);
     await page.locator('#sqlEditor').fill('SELECT count(*) AS order_count FROM main.orders;');
     await page.locator('#runSqlBtn').click();
     await page.locator('#sqlResult .sql-result-status').waitFor({state:'visible'});
@@ -199,7 +260,7 @@ async function checkSession(browser, variant, mobile) {
     await page.locator('#runSqlBtn').click();
     await page.locator('#sqlResult .sql-error').waitFor({state:'visible'});
     await page.locator('#langBtn').click();
-    assert.ok(['ja','en'].includes(await page.locator('html').getAttribute('lang')));
+    await checkNavigationNames(page, mobile ? 'en' : 'ja');
     const overviewNav = mobile ? page.locator('#mobileNav [data-mobile="overview"]') : page.locator('#overviewTreeButton');
     await overviewNav.click();
     await page.locator('#overviewView .overview-stat').first().waitFor({state:'visible'});
@@ -289,7 +350,7 @@ async function checkSession(browser, variant, mobile) {
     assert.equal(await page.locator('#sampleSource').isVisible(), false);
     assert.deepEqual(errors,[],`${label} JavaScript exceptions`);
     assert.deepEqual(requests,[],`${label} external runtime requests`);
-    console.log('PASS '+label+': demo, paging/count, sorting, search focus, typed filters, temporal exports, SQL, report, comparison, replacement, offline');
+    console.log('PASS '+label+': demo, paging/count, search, sorting, filters, exports, SQL guard, Explain, empty and nested results, navigation, report, comparison, replacement, offline');
   } catch (error) {
     await page.screenshot({path:path.join(evidence,'failure-'+label+'.png'),fullPage:true}).catch(()=>{});
     if (consoleErrors.length) console.error(label, consoleErrors.join('\n'));

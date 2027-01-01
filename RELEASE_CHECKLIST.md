@@ -1,6 +1,6 @@
 # DuckDB Explorer release checklist
 
-Use this checklist before merging the v1.2.2 release candidate. Complete the publication checks after the verified build runs on `main`.
+Use this checklist before merging a release candidate. Complete the publication checks after the verified build runs on `main`.
 
 ## Build and repository
 
@@ -38,6 +38,7 @@ Use this checklist before merging the v1.2.2 release candidate. Complete the pub
 - [ ] Bottom navigation does not hide content and respects `safe-area-inset-bottom`.
 - [ ] Objects / Overview / Data / Columns / SQL are reachable without overlapping controls.
 - [ ] Data and SQL results use mobile record cards instead of a squeezed desktop table.
+- [ ] At 390 × 844, the first SQL record starts directly below the export toolbar. Scroll to the last record and check that the bottom navigation leaves it visible.
 - [ ] Dialogs stay inside the viewport and remain scrollable.
 - [ ] Long filenames, column names, and values do not break layout.
 - [ ] Tap targets remain practical for touch use.
@@ -46,6 +47,7 @@ Use this checklist before merging the v1.2.2 release candidate. Complete the pub
 
 - [ ] Japanese initial UI and help text are complete.
 - [ ] Switch to English and confirm header, overview, object browser, data, columns, SQL, comparison, dialogs, and help text update.
+- [ ] Check the catalog and phone navigation names in both languages (データベース / 表示 and Database / Views).
 - [ ] Open Help in both languages and check its last section: version, MIT license and actual UTC build time. Close it with ×, Escape and a backdrop click, and check that keyboard focus returns to Help. A drag starting inside the dialog and ending on the backdrop does not close it. Switch back to Japanese.
 - [ ] Only the language preference persists across reloads; SQL/history/database state does not. Deny access to browser storage: the sample should still open and the language switch should still work in the current session.
 - [ ] Drop a file with Help open: keep the current database and dialog. Then dismiss Help and confirm the workspace drop action clearly signals primary database replacement; for comparison, use the action in Overview.
@@ -58,6 +60,7 @@ Open `test-data/browser-kitty-sample.duckdb`.
 - [ ] Open `main.odd names` and search `100%_complete`; `%` and `_` behave literally.
 - [ ] Open `main.customers`; test `country contains Japan`, `email is NULL`, and `email is not NULL`.
 - [ ] Combine free-text search and a column filter.
+- [ ] Search `main.orders` for `zzzzqq`. Check that the result is empty, export is disabled and clearing the search restores the rows.
 - [ ] In `main.orders`, export the unfiltered first page and confirm it contains 100 rows. Choose **Count rows** to see 250, then **Last** to see rows 201–250.
 - [ ] Sort all 250 orders by `order_id` descending and go to the next page. Confirm order 150 is first on page 2. Repeat with the phone’s sort control.
 - [ ] Use `/` to find `main.orders` and press Enter. Type `paid` in the value search and verify the caret stays in the field and matching values are highlighted.
@@ -81,7 +84,9 @@ Use `analytics.profile_cases`.
 - [ ] SELECT aggregation works.
 - [ ] WITH query works.
 - [ ] DESCRIBE works.
-- [ ] Explain works for SELECT / WITH / VALUES.
+- [ ] Explain works for SELECT / WITH / VALUES and for `EXPLAIN SELECT 1`.
+- [ ] Run `SELECT * FROM main.orders WHERE 1=0` and repeat with `main.customers` and `main.order_items`. Check the zero-row message and disabled exports.
+- [ ] Run `SELECT 1 AS load, 2 AS delete ORDER BY delete`. Check that `read_csv` and `install_extension` calls are rejected before reaching query history.
 - [ ] SQL result CSV / JSON contains only displayed rows and never more than 1,000 rows.
 - [ ] Query history remains memory-only and is capped.
 - [ ] `UPDATE`, `DELETE`, `CREATE`, `DROP`, `ATTACH`, `INSTALL`, `LOAD`, `SET`, multiple statements, and other blocked forms are rejected before execution.

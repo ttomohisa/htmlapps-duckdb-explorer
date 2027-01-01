@@ -220,6 +220,19 @@ test('a failed page keeps its error across languages and can be retried', async 
   h.state.conn.query = async () => table([{ id: 2n }]); await h.call('loadPage'); h.language('ja');
   assert.doesNotMatch(h.el.dataPanel.innerHTML, /error-card/); h.call('exportVisible', 'json'); assert.deepEqual(JSON.parse(await h.downloads[0].blob.text()), [{ id: '2' }]);
 });
+test('failed searches keep a query-specific error and never report a failed database open', async () => {
+  const h = setup(); await ready(h);
+  h.state.search = 'needle';
+  h.state.conn.query = async () => { throw new Error('Fictional search failure'); };
+  await h.call('refreshQuery');
+  for (const [lang, message] of [['ja', /検索.*失敗/], ['en', /Could not search/]]) {
+    h.language(lang);
+    assert.match(h.el.dataPanel.innerHTML, message);
+    assert.match(h.el.dataPanel.innerHTML, /Fictional search failure/);
+    assert.doesNotMatch(h.el.dataPanel.innerHTML, /データベースを開けません|Could not open this database/);
+    assertUnavailable(h);
+  }
+});
 for(const condition of ['search','filter','sort']) test(`${condition} refresh previews the current rows through language changes`,async()=>{
   const h=setup(); await ready(h); h.state.page=1n;
   if(condition==='filter')h.state.filters=[{column:'id',operator:'equals',value:'2'}];
@@ -262,6 +275,7 @@ test('metadata load/failure stays loading/error across language changes', async 
   const h = setup(); await ready(h); const metadata = deferred(); h.state.conn.query = () => metadata.promise;
   const pending = h.call('selectObject', { schema: 'archive', name: 'fictional', type: 'view' }); h.language('ja'); assertLoading(h);
   metadata.reject(new Error('Fictional metadata failure')); await pending; h.language('en');
+  assert.match(h.el.columnsPanel.innerHTML, /Could not read this table or view/);
   assert.match(h.el.dataPanel.innerHTML, /Fictional metadata failure/); assert.match(h.el.columnsPanel.innerHTML, /Fictional metadata failure/); assertUnavailable(h);
 });
 test('database disposal invalidates exports before asynchronous cleanup completes', async () => {
@@ -547,6 +561,24 @@ function typedTable(columns) {
     type: new Arrow.Struct(fields), length: columns[0][1].length, children: columns.map(([, vector]) => vector.data[0])
   })));
 }
+test('Arrow batches with omitted nested children contribute zero rows without dropping populated batches', async () => {
+  const h = setup(Arrow);
+  const type = new Arrow.Struct([new Arrow.Field('channel', new Arrow.Utf8(), true)]);
+  const full = typedTable([['metadata', Arrow.vectorFromArray([{channel:'web'}], type)]]);
+  const { schema } = full;
+  const empty = new Arrow.RecordBatch(schema, Arrow.makeData({type:new Arrow.Struct(schema.fields), length:0, children:[]}));
+  assert.equal(empty.data.children[0].children.length, 0, 'Arrow 17 omitted the nested vector');
+  const mixed = {schema, batches:[empty, ...full.batches, empty]};
+  assert.deepEqual(Array.from(h.call('arrowRows', mixed), row => row.metadata.channel), ['web']);
+  h.state.conn = { query: async () => new Arrow.Table(schema, empty) };
+  h.state.search = 'zzzzqq';
+  await h.call('refreshQuery');
+  assert.equal(h.state.relationStatus, 'ready');
+  assert.equal(h.state.filteredRows, 0n);
+  assert.deepEqual(Array.from(h.state.lastFields), ['metadata']);
+  assert.match(h.el.dataPanel.innerHTML, /No matching rows/);
+  assert.equal(h.nodes.get('exportMenuButton').disabled, true);
+});
 test('real Arrow decimals retain sign, exact precision, scale, nulls and sliced offsets', () => {
   const h = setup(Arrow);
   const source = decimalVector([999n, 2435n, 0n, 1n, 120n, -1n, -12345n, null, 99999999999999999999999999999999999999n, -99999999999999999999999999999999999999n]);
@@ -653,11 +685,74 @@ test('SQL guard accepts dollar-quoted values and continues to reject real writes
     'SELECT $$a; UPDATE b$$ AS payload;',
     'SELECT $item$CREATE TABLE x; DROP x;$item$ AS payload;',
     'SELECT $$nested \'literal\'$$ AS payload;',
-    "SELECT 'a; DROP TABLE nope' AS text;"
+    "SELECT 'a; DROP TABLE nope' AS text;",
+    "SELECT E'it\\'s; still text' AS note;",
+    'SELECT 1 /* outer /* inner */ ; DROP */ AS "a"";b"; -- done'
   ]) assert.equal(ctx.validateReadOnlySql(sql).first, 'SELECT', sql);
   for (const sql of ['SELECT 1; DROP TABLE t;', 'UPDATE t SET value=1;', 'SELECT 1; SELECT 2']) {
     assert.throws(() => ctx.validateReadOnlySql(sql), undefined, sql);
   }
+});
+
+test('SQL guard distinguishes command words in identifier positions from statements', () => {
+  const ctx = vm.createContext({});
+  loadProductions(ctx, 'sqlTokens', 'validateReadOnlySql');
+  for (const sql of [
+    'SELECT 1 AS load', 'SELECT * FROM t ORDER BY delete', 'SELECT "load" FROM t',
+    'SELECT load, t.update FROM t WHERE t.delete = 1 GROUP BY load, t.update',
+    'WITH load AS (SELECT 1 AS update) SELECT sum(update + 1) FROM load WHERE (update = 1)',
+    'WITH t AS (SELECT 1 AS delete) SELECT * FROM t ORDER BY delete',
+    'SELECT read_csv, "read_json", load_extension, query FROM t',
+    'SELECT count(*) AS update FROM t', 'EXPLAIN SELECT 1 AS load',
+    'SHOW TABLES', 'DESCRIBE main.orders', 'VALUES (1), (2)'
+  ]) assert.doesNotThrow(() => ctx.validateReadOnlySql(sql), sql);
+  for (const sql of [
+    'DELETE FROM t', 'LOAD httpfs', 'UPDATE t SET x=1', 'DROP TABLE t', 'SET threads=2',
+    'WITH t AS (SELECT 1) DELETE FROM data', 'WITH t AS (UPDATE data SET x=1) SELECT * FROM t',
+    'EXPLAIN ANALYZE DELETE FROM t', 'EXPLAIN (FORMAT JSON) UPDATE t SET x=1',
+    'SELECT * INTO new_table FROM t', 'SELECT 1; DROP TABLE t', 'SELECT 1; VALUES (2)', "SELECT 1; 'extra'"
+  ]) assert.throws(() => ctx.validateReadOnlySql(sql), undefined, sql);
+  assert.equal(ctx.validateReadOnlySql('SELECT 1 AS load; -- done').sql, 'SELECT 1 AS load -- done');
+});
+
+test('SQL guard checks external and dynamic function calls, including qualified and quoted names', () => {
+  const ctx = vm.createContext({});
+  loadProductions(ctx, 'sqlTokens', 'validateReadOnlySql');
+  for (const sql of [
+    "SELECT install_extension('httpfs')", "SELECT load_extension('httpfs')",
+    "SELECT * FROM read_csv('orders.csv')", "SELECT * FROM read_csv_auto ('orders.csv')",
+    "SELECT * FROM main.ReAd_Parquet /* comment */ ('orders.parquet')",
+    "EXPLAIN SELECT * FROM parquet_scan('orders.parquet')",
+    `SELECT * FROM "read_json" ('data.json')`, "SELECT * FROM read_blob('data')",
+    "WITH t AS (SELECT * FROM read_text('notes')) SELECT * FROM t",
+    "SELECT * FROM query('SELECT 1')", `SELECT * FROM "query_table"('t')`
+  ]) assert.throws(() => ctx.validateReadOnlySql(sql), {userMessageKey:'sqlBlockedFunction'}, sql);
+  for (const sql of [
+    'SELECT 1 AS read_csv, 2 AS "install_extension"', 'SELECT "read_csv", read_json FROM t',
+    'WITH "read_csv"(id) AS (SELECT 1) SELECT * FROM "read_csv"',
+    'SELECT * FROM (VALUES (1)) AS read_parquet(id)',
+    "SELECT 'read_csv(' AS msg, $$load_extension()$$ AS example",
+    "SELECT count(*) FROM t /* read_csv('example') */ -- query('example')",
+    "SELECT json_extract('{\"id\": 1}', '$.id')"
+  ]) assert.doesNotThrow(() => ctx.validateReadOnlySql(sql), sql);
+});
+
+test('Explain adds one prefix, keeps the original history entry and never executes rejected SQL', async () => {
+  const issued = [];
+  const state = {
+    conn: { query: async sql => { issued.push(sql); return table([]); } },
+    sqlRequestToken:0, sqlHistory:[]
+  };
+  const el = { sqlEditor:element(), runSqlBtn:element(), explainSqlBtn:element(), clearSqlBtn:element() };
+  const ctx = vm.createContext({state, el, performance, renderSqlState(){}, renderSqlHistory(){}});
+  loadProductions(ctx, 'sqlTokens', 'validateReadOnlySql', 'addSqlHistory', 'setSqlRunning', 'runSql', 'arrowRows');
+  for (const sql of ['SELECT 1', '/* plan */ EXPLAIN SELECT 1;', 'SHOW TABLES', 'EXPLAIN DELETE FROM t', "SELECT read_csv('a')"]) {
+    el.sqlEditor.value = sql;
+    await ctx.runSql('explain');
+  }
+  assert.deepEqual(issued, ['EXPLAIN SELECT 1', '/* plan */ EXPLAIN SELECT 1']);
+  assert.deepEqual(Array.from(state.sqlHistory), ['/* plan */ EXPLAIN SELECT 1', 'SELECT 1']);
+  assert.equal(el.explainSqlBtn.disabled, false);
 });
 
 test('stale column analysis cannot populate a replacement database cache', async () => {
