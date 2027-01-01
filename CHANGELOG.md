@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.4 - 2027-01-01
+
+- Show empty search and SQL results correctly for tables with STRUCT, LIST or MAP columns. Disable CSV and JSON export for empty results and distinguish search errors from file-opening errors.
+- Allow column names and aliases such as `ORDER BY delete` and `AS load`. Reject calls to external file readers, extension loaders and dynamic SQL functions before execution.
+- Use **Explain** on a query that already starts with `EXPLAIN`.
+- Translate the catalog and phone navigation names with the interface. On phones, show SQL records directly below the export controls.
+
 ## 1.2.3 - 2026-12-27
 
 - The tables and views panel now has a name for assistive technology. Assistive technology can announce status messages.

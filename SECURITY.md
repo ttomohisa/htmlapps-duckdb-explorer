@@ -21,6 +21,7 @@ Include:
 The default template is a static browser application with no backend. Its primary protections are:
 
 - No runtime CDN/API/fetch connection. DuckDB Explorer uses `connect-src 'none'`; the embedded DuckDB WASM ArrayBuffer is transferred directly into the Worker instead of being fetched through a Blob URL.
+- DuckDB opens local databases read-only. The session requests that external access and extension loading be disabled. The SQL editor also checks statement types and known external, extension and dynamic SQL function calls before execution. This client-side check is a precaution and does not replace DuckDB's access controls or the CSP.
 - Explicitly pinned and embedded third-party files.
 - Committed `dependencies.lock.json` tarball SHA-256 values verified before embedding.
 - SHA-256 records in the generated dependency manifest.

@@ -85,7 +85,9 @@ DECIMAL values retain their exact precision and scale in displayed values, detai
 
 ### Read-only SQL
 
-The SQL workspace accepts one statement at a time and allows `SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE` / `DESC`, and `EXPLAIN`. Write, DDL, attachment, extension-loading, environment-changing, and multi-statement SQL is rejected before execution. The database itself is also opened with DuckDB read-only access.
+The SQL workspace accepts one statement at a time and allows `SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE` / `DESC`, and `EXPLAIN`. Choose **Explain** for a query even if it already starts with `EXPLAIN`. You can use names such as `SELECT 1 AS load` and `ORDER BY delete`. Put ambiguous names in double quotes.
+
+DuckDB opens the database read-only. The app checks for writes, schema and settings changes, database attachments and multiple statements before execution. It also blocks calls to functions such as `read_csv`, `install_extension` and `query`. Empty results in Data and SQL disable CSV and JSON export.
 
 Query history is memory-only and is cleared when another database is opened.
 
@@ -226,6 +228,6 @@ Run `node --test` from the repository root with Node.js 18 or later. The release
 
 In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.
 
-## v1.2.3
+## Accessibility
 
-The tables and views panel now has a name for assistive technology. Assistive technology can announce status messages.
+Screen readers can identify the tables and views panel and announce status messages. The navigation labels follow the language you select.

@@ -2,7 +2,7 @@
 
 ## Version
 
-v1.2.3
+v1.2.4
 
 ## Goal
 
@@ -62,7 +62,7 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
 - guarded read-only SQL workspace
   - one statement at a time
   - SELECT / WITH / VALUES / SHOW / DESCRIBE / DESC / EXPLAIN
-  - Explain action for SELECT / WITH / VALUES
+  - Explain action for SELECT / WITH / VALUES and already prefixed EXPLAIN statements, without adding a second EXPLAIN
   - memory-only query history, maximum 20 entries
   - SQL result display capped at 1,000 rows
   - CSV / JSON export of the current SQL result
@@ -144,7 +144,8 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
 - First / Previous and Next / Last are disabled at their corresponding boundaries; all four controls are blocked during pending search/loading. Boundary navigation uses exact BigInt offsets, including a partial last page.
 - Editing a debounced search immediately blocks stale exports and paging; switching relations or files cancels the pending search timer.
 - Japanese/English changes re-render the current phase. They must not restore a previous page or hide the current error.
-- CSV/JSON export and cell/record details require a successful current result. Empty successful results show no rows and disable exports.
+- CSV/JSON export and cell/record details require a successful current result. Empty successful results show no rows and disable exports in both Data and SQL. Skip zero-row Arrow batches even when a nested column (STRUCT, LIST, MAP or UNION) has no child buffers. Keep the schema and any rows from other batches.
+- A failed search or filter shows a query error with technical details. Errors reading a relation or its columns are distinct from errors opening the file.
 - A new request can recover from an error; selecting the relation again reloads its metadata and first page.
 - Data dictionary creation captures the source connection, file, objects, overview and completed profiles before issuing asynchronous metadata queries. Changing the source invalidates the export; no old report may download or unlock a new report task.
 - Column profiling passes the captured connection and selected relation into both the aggregate query and the follow-up top-values query; it never queries the replacement file mid-analysis.
@@ -155,7 +156,9 @@ DuckDB Explorer is a file inspector first. It is not intended to become a full d
 - SQL is checked client-side before being passed to DuckDB.
 - Exactly one statement is allowed. A single trailing semicolon is accepted.
 - Allowed leading statement types: `SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `DESC`, `EXPLAIN`.
-- Tokens for writes, DDL, attachment/extension loading, environment changes, transactions, and dynamic query execution are rejected outside quoted strings/comments/quoted identifiers. Dollar-quoted SQL string literals (`$$...$$`, `$tag$...$tag$`) are recognized as literal content.
+- Reject writes, DDL, attachment/extension commands, environment changes and transactions, including writes after WITH or EXPLAIN. Accept command words used as identifiers in contexts such as `SELECT 1 AS load`, `t.update` and `ORDER BY delete`. For ambiguous names, suggest double quotes.
+- Reject calls to dynamic SQL, extension installation/loading and known external file readers (including `query`, `install_extension`, `read_csv`, `read_parquet`, `parquet_scan`, `read_json` and `read_blob`). Match the function name even when qualified or double-quoted. Ordinary columns and aliases can have the same names.
+- Ignore comments and literal contents, including dollar-quoted strings (`$$...$$`, `$tag$...$tag$`). A trailing semicolon may be followed by comments.
 - The source database remains opened with `DuckDBAccessMode.READ_ONLY`.
 - DuckDB extension auto-install / auto-load, community extensions, and external access are disabled when the runtime supports those settings.
 - Runtime CSP remains `connect-src 'none'`.
@@ -250,6 +253,8 @@ The mobile UI uses a bottom navigation with:
 
 Only one primary pane is shown at a time.
 
+On phones, the first SQL record starts directly below the export toolbar. Only the record list occupies the remaining result space. Scrolling must reveal the last record above the bottom navigation, including at 390 × 844 CSS pixels.
+
 The Data pane does not render the wide desktop table. It renders record cards instead:
 
 - the first field heads each card and up to four more fields appear underneath. When searching, matching scalar fields take priority, including fields beyond the first five columns
@@ -334,6 +339,6 @@ The open file is the before side; the comparison file is the after side. A looku
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
 
-## v1.2.3 — Interaction requirements
+## Accessible navigation and status
 
-The tables and views panel now has a name for assistive technology. Assistive technology can announce status messages.
+The tables and views panel has a name for assistive technology. Assistive technology can announce status messages. The catalog and mobile navigation names switch with the language between データベース / 表示 and Database / Views.
